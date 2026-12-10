@@ -1,0 +1,36 @@
+'use strict';
+// PALMERA BAY — başlangıç
+// ================= START =================
+function initialPopulation(){
+  spawnParked({x:roadC(1)+6.6,z:SPAWN.z-7,h:Math.PI},'coupe');
+  for(const s of policeSpots)spawnParked(s,'police');
+  for(let i=0;i<Q.traffic;i++){const s=randomRoadSpot(20,200,false);if(s)spawnTraffic(s);}
+  for(let i=0;i<Q.parked;i++){const s=randomRoadSpot(15,150,false,true);if(s)spawnParked(s);}
+  for(let i=0;i<Q.peds;i++)spawnPed();
+}
+$('controls').innerHTML=isTouch
+  ?'<b>Sol:</b> joystick · <b>Sağ:</b> kaydır = kamera · <b>ATEŞ:</b> hedefe kilitlenip ateş et<br><b>BİN/KULLAN:</b> araba, helikopter, mağaza · <b>📱</b> telefon: hikâye görevleri, araç çağırma, harita<br>Market, Silahçı, Oto Galeri, Garaj, Plaza çatısındaki helikopter seni bekliyor'
+  :'<b>WASD:</b> hareket · <b>Fare:</b> kamera · <b>Sol tık:</b> ateş · <b>Sağ tık:</b> nişan · <b>Q / 1-5:</b> silah · <b>R:</b> şarjör<br><b>F:</b> bin / in / kullan · <b>Shift:</b> koş · <b>Boşluk:</b> zıpla, el freni, yüksel · <b>T:</b> telefon<br>Market, Silahçı, Oto Galeri, Garaj, Plaza çatısındaki helikopter seni bekliyor';
+$('play').addEventListener('click',()=>{
+  audio.init();audio.resume();
+  if(isTouch){const el=document.documentElement;const rf=el.requestFullscreen||el.webkitRequestFullscreen;if(rf){try{const r=rf.call(el);if(r&&r.catch)r.catch(()=>{});}catch(e){}}}
+  $('title').classList.add('hidden');$('hud').classList.remove('hidden');if(isTouch)$('touch').classList.remove('hidden');
+  player.hm.g.visible=true;player.x=SPAWN.x;player.z=SPAWN.z;player.y=0.25;player.h=Math.PI;cam.yaw=0;cam.pitch=0.3;
+  camera.position.set(player.x+Math.sin(cam.yaw)*6,player.y+3,player.z+Math.cos(cam.yaw)*6);
+  game.state='play';updateTouchLabels();resizeMM();
+  setHint('Binalara girebilirsin · Silahçı ve Oto Galeri bir sokak ötede · 📱 telefona bak',7);
+  setTimeout(()=>{if(storyIdx<STORY_DEFS.length&&!story.active){notify('Deniz: Selam! Sana bir iş var, telefonuna bak.');$('phoneBtn').classList.add('ring');}},7000);
+});
+$('phoneBtn').addEventListener('click',()=>togglePhone());$('phoneBtn').addEventListener('touchstart',e=>{e.stopPropagation();},{passive:true});
+$('phClose').addEventListener('click',()=>closePhone());$('notif').addEventListener('click',()=>{if(game.state==='play')openPhone('missions');});
+$('mute').addEventListener('click',()=>{audio.on=!audio.on;$('mute').textContent=audio.on?'🔊':'🔇';});
+$('mute').addEventListener('touchstart',e=>{e.stopPropagation();},{passive:true});
+$('gfx').addEventListener('touchstart',e=>{e.stopPropagation();},{passive:true});
+$('gfx').addEventListener('click',()=>{qLevel=(qLevel+2)%3;autoQ=false;try{localStorage.setItem('palmera_q',String(qLevel));}catch(e){}applyQuality();showToast('Grafik: '+QUALITY[qLevel].name,'#ffffff');});
+for(const cs of clerkSpecs){const h=new Human(cs.colors);h.g.position.set(cs.x,cs.y,cs.z);h.g.rotation.y=cs.h;h.armL.rotation.x=-0.3;h.armR.rotation.x=-0.3;scene.add(h.g);}
+buildMinimap();resizeMM();initialPopulation();applyQuality();updateSky();
+for(const home of heliHomes()){if(home.cond&&!home.cond())continue;spawnHeli(home.x,home.y,home.z,home.h,home.color,home.id);}
+if(OWN.cars.length&&INT.garage)spawnOwnedCar(OWN.cars.length-1,INT.garage.carSpot);
+destMarker.show(true);cpMarker.show(true);try{renderer.compile(scene,camera);}catch(e){}destMarker.show(false);cpMarker.show(false);
+window.PB={game,player,cars,peds,cam,mission,keys,joy,inp,jobSpots,addHeat,startMission,update,pickups,interiors,interactions,INT,nearestInteraction,QUALITY,getQ:()=>qLevel,W,helis,OWN,story,STORY_DEFS,startStory,giveWeapon,getStoryIdx:()=>storyIdx,setStoryIdx:(v)=>{storyIdx=v;},openDealer,openGunShop,openPhone,closePhone,closeMenu,spawnHostile,damagePlayer};
+requestAnimationFrame(loop);

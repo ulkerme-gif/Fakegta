@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a1430">
+<title>PALMERA BAY</title>
+<meta name="claude:search" content="A 3D open-world browser game set in an original sunny coastal city with palm trees, a beach and a pier. Walk around and enter buildings like a store, gun shop, car dealer, garage, your home and a skyscraper with a rooftop helipad. Drive cars, fly helicopters, use weapons, escape police chases, buy and store vehicles, and play story missions from your phone. Low-poly retro look with day and night cycle, minimap and touch controls for tablets.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#fff}
+canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hidden{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none}
+#mmwrap{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:156px;height:156px;border-radius:24px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.45);border:3px solid rgba(255,255,255,.85);background:#3d4a36}
+#mm{width:100%;height:100%;display:block}
+#stats{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.pill{background:rgba(12,14,24,.5);border-radius:12px;padding:3px 12px}
+#toprow{display:flex;gap:8px;align-items:center}
+#clock{font-size:15px;font-weight:700;letter-spacing:1px}
+.hbtn{pointer-events:auto;background:rgba(12,14,24,.5);border:none;color:#fff;border-radius:12px;font-size:15px;padding:3px 9px;cursor:pointer;min-width:34px;min-height:26px}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s}
+#money{font-size:30px;font-weight:900;color:#7dffa8;text-shadow:0 2px 0 #0a3a1c,0 0 12px rgba(0,0,0,.5);letter-spacing:.5px}
+#hpwrap{width:170px;height:12px;border-radius:7px;background:rgba(0,0,0,.5);overflow:hidden;border:2px solid rgba(255,255,255,.75)}
+#hp{height:100%;width:100%;background:linear-gradient(90deg,#ff4d6d,#ff8a5c);transition:width .2s}
+#stars{font-size:25px;letter-spacing:2px;color:rgba(255,255,255,.2);text-shadow:0 2px 3px rgba(0,0,0,.6)}
+#stars .on{color:#ffcf3f}
+#stars.flash .on{animation:fl .6s steps(2) infinite}
+@keyframes fl{50%{color:rgba(255,207,63,.25)}}
+#carinfo{display:flex;gap:8px;align-items:center}
+#speed{font-size:20px;font-weight:900}
+#carhpwrap{width:90px;height:8px;border-radius:5px;background:rgba(0,0,0,.5);overflow:hidden}
+#carhp{height:100%;width:100%;background:#5cc8ff}
+#obj{position:absolute;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center;font-size:17px;font-weight:800;width:44vw;text-shadow:0 2px 4px rgba(0,0,0,.85)}
+#timer{display:block;font-size:26px;color:#ffd35c;margin-top:2px}
+#big{position:absolute;top:34%;left:0;right:0;text-align:center;font-size:clamp(34px,7vw,84px);font-weight:900;font-style:italic;letter-spacing:3px;opacity:0;transition:opacity .4s;text-shadow:0 4px 0 rgba(0,0,0,.6),0 0 30px rgba(0,0,0,.5)}
+#toast{position:absolute;top:26%;left:0;right:0;text-align:center;font-size:34px;font-weight:900;color:#7dffa8;opacity:0;transition:opacity .3s;text-shadow:0 3px 0 rgba(0,0,0,.6)}
+#hint{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:16px;font-weight:700;text-align:center;opacity:0;transition:opacity .25s;width:50vw;text-shadow:0 2px 4px rgba(0,0,0,.9)}
+#touch{position:fixed;inset:0;pointer-events:none}
+#joy{position:absolute;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.35);left:calc(max(24px,env(safe-area-inset-left)) + 20px);bottom:calc(max(24px,env(safe-area-inset-bottom)) + 20px);opacity:.75}
+#knob{position:absolute;left:33px;top:33px;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#btns{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));width:290px;height:290px;pointer-events:none}
+.tb{position:absolute;pointer-events:auto;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(20,22,34,.45);color:#fff;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;font-family:inherit}
+.tb.down{background:rgba(255,200,80,.6)}
+#bEnter{width:76px;height:76px;right:0;top:84px;background:rgba(255,170,50,.5)}
+#bWeap{width:76px;height:58px;right:0;top:12px;border-radius:16px;font-size:12px}
+#bFire{width:100px;height:100px;right:92px;top:66px;background:rgba(220,50,50,.5);font-size:17px}
+#bAct{width:88px;height:88px;right:0;bottom:0}
+#bRun{width:88px;height:88px;right:100px;bottom:0}
+#arwrap{width:170px;height:8px;border-radius:5px;background:rgba(0,0,0,.5);overflow:hidden;border:2px solid rgba(255,255,255,.6)}
+#ar{height:100%;width:0;background:linear-gradient(90deg,#5cb8ff,#9fd6ff)}
+#weap{font-size:15px;font-weight:800;display:flex;gap:8px;align-items:baseline}
+#wammo{color:#ffd35c}
+#xhair{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;display:none;border-radius:50%;border:2px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+#xhair::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#fff}
+#reticle{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;display:none;border:3px solid #ff3b3b;border-radius:50%;box-shadow:0 0 8px rgba(255,59,59,.7)}
+#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:inset 0 0 140px 40px rgba(220,0,0,.85)}
+#notif{position:fixed;top:calc(max(14px,env(safe-area-inset-top)) + 64px);left:50%;transform:translate(-50%,-20px);background:rgba(16,18,30,.88);border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:10px 16px;font-size:15px;font-weight:700;max-width:min(520px,80vw);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
+#notif.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;cursor:pointer}
+.hbtn.ring{animation:ring .7s ease-in-out infinite;background:rgba(255,80,140,.75)}
+@keyframes ring{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
+#phone{position:fixed;right:max(16px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:300px;max-height:min(560px,92vh);display:flex;flex-direction:column;background:#10131f;border:3px solid #2c3246;border-radius:34px;box-shadow:0 12px 40px rgba(0,0,0,.6);overflow:hidden;pointer-events:auto;touch-action:pan-y;z-index:5}
+.phtop{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 8px;font-weight:900;font-size:17px;background:linear-gradient(90deg,#ff9a5a,#ff4f7a)}
+#phClose,.mclose{background:rgba(0,0,0,.25);border:none;color:#fff;font-size:16px;width:34px;height:34px;border-radius:50%;cursor:pointer}
+#phBody{padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.papp{background:#1c2133;border:none;color:#fff;border-radius:18px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font-family:inherit}
+.pic{font-size:28px}.pname{font-size:12px;font-weight:700}
+.pcard{background:#1c2133;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.pfrom{font-size:12px;color:#ff9a5a;font-weight:800;letter-spacing:1px}.ptitle{font-size:18px;font-weight:900}.ptext{font-size:14px;line-height:1.45;opacity:.9}.preward{color:#7dffa8;font-weight:800}
+.pnote{font-size:12px;opacity:.65;text-align:center}
+.pbtn{background:#2c3246;border:none;color:#fff;font-weight:800;font-size:15px;padding:11px;border-radius:14px;cursor:pointer;font-family:inherit;min-height:44px}
+.pbtn.go{background:linear-gradient(90deg,#ff9a5a,#ff4f7a)}.pbtn.red{background:#7a2433}.pbtn.sm{padding:8px 12px;font-size:13px;min-height:40px}
+.prow{display:flex;align-items:center;gap:10px;background:#1c2133;border-radius:14px;padding:8px 10px}.pname2{flex:1;font-weight:700;font-size:14px}
+.prow2{display:flex;gap:8px}.prow2 .pbtn{flex:1}
+.dot{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.7);vertical-align:middle}
+.pmap{width:100%;border-radius:14px;background:#1d4c69}
+#menu{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,92vw);max-height:86vh;display:flex;flex-direction:column;background:#10131f;border:3px solid #2c3246;border-radius:22px;box-shadow:0 12px 40px rgba(0,0,0,.6);overflow:hidden;pointer-events:auto;touch-action:pan-y;z-index:6}
+.mhead{display:flex;align-items:center;gap:10px;padding:14px 16px;background:#1c2133}.mtitle{flex:1;font-size:20px;font-weight:900;letter-spacing:1px}.mmoney{color:#7dffa8;font-weight:900}
+.mswatch{display:flex;align-items:center;gap:8px;padding:10px 16px}.mlabel{font-size:13px;opacity:.8}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer}.sw.on{border:3px solid #fff;box-shadow:0 0 0 2px #ff9a5a}
+.mlist{overflow-y:auto;padding:8px 12px 4px;display:flex;flex-direction:column;gap:8px}
+.mrow{display:flex;align-items:center;gap:10px;background:#1c2133;border-radius:14px;padding:10px 12px}.minfo{flex:1;min-width:0}.mname{font-weight:800;font-size:15px}.msub{font-size:12px;opacity:.75;margin-top:2px}
+.mbuy{background:linear-gradient(90deg,#ff9a5a,#ff4f7a);border:none;color:#fff;font-weight:900;font-size:13px;padding:10px 12px;border-radius:12px;cursor:pointer;white-space:nowrap;font-family:inherit;min-height:44px}.mbuy.off{background:#3a3f52;opacity:.7;cursor:default}
+.mmsg{min-height:22px;padding:6px 16px 12px;color:#ff9f7a;font-weight:700;font-size:13px}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 55%,rgba(40,20,60,.15),rgba(10,8,25,.82));text-align:center;padding:20px}
+#title h1{font-size:clamp(48px,11vw,118px);font-weight:900;font-style:italic;letter-spacing:4px;background:linear-gradient(180deg,#ffe08a 0%,#ff9a5a 45%,#ff4f7a 75%,#a54bd8 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 0 rgba(0,0,0,.35));line-height:1.05;padding:0 10px}
+#title .sub{margin-top:10px;font-size:15px;letter-spacing:3px;opacity:.85}
+#play{margin-top:26px;font-size:26px;font-weight:900;letter-spacing:3px;padding:14px 56px;border-radius:40px;border:none;background:linear-gradient(90deg,#ff9a5a,#ff4f7a);color:#fff;box-shadow:0 8px 24px rgba(255,80,120,.4);cursor:pointer;font-family:inherit}
+#controls{margin-top:22px;font-size:14px;line-height:1.75;opacity:.88;max-width:560px}
+#controls b{color:#ffd35c}
+</style>
+</head>
+<body>
+<div id="hud" class="hidden">
+  <div id="mmwrap"><canvas id="mm"></canvas></div>
+  <div id="stats">
+    <div id="toprow"><div id="clock" class="pill">17:00</div><button id="phoneBtn" class="hbtn">📱</button><button id="gfx" class="hbtn">⚙</button><button id="mute" class="hbtn">🔊</button></div>
+    <div id="money">$0</div>
+    <div id="hpwrap"><div id="hp"></div></div>
+    <div id="arwrap" class="hidden"><div id="ar"></div></div>
+    <div id="weap" class="pill"><span id="wname">Yumruk</span> <span id="wammo"></span></div>
+    <div id="stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+    <div id="carinfo" class="pill hidden"><div id="speed">0 km/sa</div><div id="carhpwrap"><div id="carhp"></div></div></div>
+  </div>
+  <div id="obj"><span id="objtxt"></span><span id="timer"></span></div>
+  <div id="big"></div>
+  <div id="toast"></div>
+  <div id="hint"></div>
+  <div id="xhair"></div>
+  <div id="reticle"></div>
+</div>
+<div id="hurt"></div>
+<div id="notif"></div>
+<div id="phone" class="hidden"><div class="phtop"><span id="phTitle">Palmera</span><button id="phClose">✕</button></div><div id="phBody"></div></div>
+<div id="menu" class="hidden"></div>
+<div id="fade"></div>
+<div id="touch" class="hidden">
+  <div id="joy"><div id="knob"></div></div>
+  <div id="btns">
+    <button class="tb" id="bWeap">YUMRUK</button>
+    <button class="tb" id="bFire">VUR</button>
+    <button class="tb" id="bEnter">BİN</button>
+    <button class="tb" id="bAct">ZIPLA</button>
+    <button class="tb" id="bRun">KOŞ</button>
+  </div>
+</div>
+<div id="title">
+  <h1>PALMERA BAY</h1>
+  <div class="sub">AÇIK DÜNYA · ARABALAR · POLİS · GÖREVLER</div>
+  <button id="play">OYNA</button>
+  <div id="controls"></div>
+</div>
+
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script defer src="core.js"></script>
+<script defer src="world.js"></script>
+<script defer src="entities.js"></script>
+<script defer src="game.js"></script>
+<script defer src="weapons.js"></script>
+<script defer src="heli.js"></script>
+<script defer src="garage.js"></script>
+<script defer src="phone.js"></script>
+<script defer src="main.js"></script>
+</body>
+</html>
