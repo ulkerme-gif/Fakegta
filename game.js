@@ -479,7 +479,8 @@ const QUALITY=[
 let qLevel=isTouch?1:2,autoQ=true;
 try{const sq=localStorage.getItem('palmera_q');if(sq!==null){qLevel=clamp(parseInt(sq,10)||0,0,2);autoQ=false;}}catch(e){}
 function applyQuality(){const q=QUALITY[qLevel];renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,q.dpr));renderer.setSize(innerWidth,innerHeight);
-  if(renderer.shadowMap.enabled!==q.shadow){renderer.shadowMap.enabled=q.shadow;scene.traverse(o=>{if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)m.needsUpdate=true;}});}
+  const st=qLevel>=2?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;BLOB_MAT.visible=!q.shadow;
+  if(renderer.shadowMap.enabled!==q.shadow||renderer.shadowMap.type!==st){renderer.shadowMap.enabled=q.shadow;renderer.shadowMap.type=st;scene.traverse(o=>{if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)m.needsUpdate=true;}});}
   sun.castShadow=q.shadow;scene.fog.far=q.fogFar;scene.fog.near=q.fogFar*0.24;camera.far=q.far;camera.updateProjectionMatrix();parts.updScale();}
 
 // ================= CAMERA =================
@@ -529,14 +530,14 @@ function update(dt){
     if(c.slip>5&&Math.abs(c.speed)>5&&Math.random()<0.6)parts.emit('tire',c.x-Math.sin(c.h)*1.6,c.y+0.25,c.z-Math.cos(c.h)*1.6);
     if(c.health<30&&!c.burnt&&!c.onFire&&Math.random()<0.25)parts.emit('smoke',c.x+Math.sin(c.h)*1.8,c.y+1.0,c.z+Math.cos(c.h)*1.8);
   }
-  collideCarsAll();for(const c of cars)c.sync();
+  collideCarsAll();for(const c of cars)c.sync();updateWheels(cars);
   if(player.car){player.x=player.car.x;player.z=player.car.z;player.y=player.car.y;}
   carHumanCollisions();updatePeds(dt);
   if(game.state!=='title'){updateWanted(dt);updateMission(dt);updatePickups(dt);updateWeapons(dt);updateStory(dt);updateGarage(dt);}
   updateHelis(dt);
   if(game.state==='play'&&player.health<=0)wasted();
   updateFires(dt);spawnManager(dt);parts.update(dt);
-  waterU.uTime.value+=dt;updateCamera(dt);updateSky();updateAudio();
+  waterU.uTime.value+=dt;updateCamera(dt);updateSky();updateGlow(nightF,cars,game.stars);updateEnv(game.time,nightF);updateAudio();
   if(game.state!=='title'){updateHUD(dt);drawMinimap();}
 }
 let last=now(),paused=false;

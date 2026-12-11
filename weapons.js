@@ -28,9 +28,9 @@ function gunGeo(k){
 GUN_MAT.vertexColors=true;
 function attachGun(){
   if(W.gunMesh&&W.gunMesh.parent)W.gunMesh.parent.remove(W.gunMesh);W.gunMesh=null;
-  if(W.cur==='fist')return;W.gunMesh=new THREE.Mesh(gunGeo(W.cur),GUN_MAT);player.hm.armR.add(W.gunMesh);
+  if(W.cur==='fist')return;W.gunMesh=new THREE.Mesh(gunGeo(W.cur),GUN_MAT);W.gunMesh.position.y=0.3;W.gunMesh.castShadow=true;player.hm.elbowR.add(W.gunMesh);
 }
-function giveGun(p,k){const m=new THREE.Mesh(gunGeo(k||'pistol'),GUN_MAT);p.hm.armR.add(m);p.gun=k||'pistol';}
+function giveGun(p,k){const m=new THREE.Mesh(gunGeo(k||'pistol'),GUN_MAT);m.position.y=0.3;p.hm.elbowR.add(m);p.gun=k||'pistol';}
 
 // ---- envanter
 function ownedList(){return WORDER.filter(k=>W.owned[k]);}
@@ -124,10 +124,10 @@ function fireWeapon(){
 }
 function poseArms(dt){
   if(player.car||player.heli||player.state!=='foot')return;const hm=player.hm;
-  if(W.cur==='fist'){if(W.punchT>0){W.punchT-=dt;hm.armR.rotation.x=-1.5;}hm.armL.rotation.y=0;return;}
+  if(W.cur==='fist'){if(W.punchT>0){W.punchT-=dt;hm.armR.rotation.x=-1.5;hm.elbowR.rotation.x=0;}hm.armL.rotation.z=-0.07;return;}
   const two=WEAPONS[W.cur].two,recent=now()-W.lastFire<1100;
-  if(W.aiming||recent){const kick=now()-W.lastFire<70?0.18:0;hm.armR.rotation.x=-1.5+kick;if(two){hm.armL.rotation.x=-1.4+kick;hm.armL.rotation.y=0.5;}else hm.armL.rotation.y=0;}
-  else{hm.armR.rotation.x=-0.3+(hm.armR.rotation.x+0.3)*0.2;hm.armL.rotation.y=0;}
+  if(W.aiming||recent){const kick=now()-W.lastFire<70?0.18:0;hm.armR.rotation.x=-1.5+kick;hm.elbowR.rotation.x=0;if(two){hm.armL.rotation.x=-1.32+kick;hm.armL.rotation.z=0.52;hm.elbowL.rotation.x=-0.35;}else hm.armL.rotation.z=-0.07;}
+  else{hm.armR.rotation.x=-0.3+(hm.armR.rotation.x+0.3)*0.2;hm.elbowR.rotation.x=-0.35;hm.armL.rotation.z=-0.07;}
 }
 
 // ---- NPC çatışması (polis, çete)

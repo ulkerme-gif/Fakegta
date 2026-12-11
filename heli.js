@@ -3,30 +3,14 @@
 
 const helis=[];
 const HELI_ROTOR_MAT=new THREE.MeshLambertMaterial({color:0x2a2c30});
-let heliGeoCache=null;
-function heliGeoms(){
-  if(heliGeoCache)return heliGeoCache;
-  const b=new GB(),t=new GB(),STRIPE=C(0x1f5fa8);
-  b.box(-0.95,0.55,-1.3,0.95,2.05,1.5,WHITE);
-  b.box(-0.2,1.25,-5.4,0.2,1.65,-1.3,WHITE);
-  b.box(-0.07,1.4,-5.55,0.07,2.8,-4.85,WHITE);
-  b.box(-1.1,1.3,-5.2,1.1,1.38,-4.85,WHITE);
-  t.box(-0.97,1.0,-1.32,0.97,1.18,1.52,STRIPE);
-  t.box(-0.86,0.72,1.5,0.86,1.92,2.2,GLASS);t.box(-0.7,0.78,2.2,0.7,1.62,2.55,GLASS);
-  t.box(1.0,1.15,-0.9,1.0,1.75,0.9,GLASS);
-  t.quad([0.951,1.2,-0.9],[0.951,1.2,0.9],[0.951,1.75,0.9],[0.951,1.75,-0.9],GLASS);t.quad([-0.951,1.2,0.9],[-0.951,1.2,-0.9],[-0.951,1.75,-0.9],[-0.951,1.75,0.9],GLASS);
-  t.box(-0.12,2.05,-0.12,0.12,2.45,0.12,TRIMC);t.box(-0.7,2.05,-1.1,0.7,2.32,0.55,TRIMC);
-  for(const sx of [-1,1]){t.box(sx*1.05-0.07,0,-1.7,sx*1.05+0.07,0.1,1.8,TRIMC);t.box(sx*1.05-0.05,0.1,-0.95,sx*1.05+0.05,0.6,-0.85,TRIMC);t.box(sx*1.05-0.05,0.1,0.85,sx*1.05+0.05,0.6,0.95,TRIMC);}
-  return heliGeoCache={body:b.geometry(),trim:t.geometry(),rotor:new THREE.BoxGeometry(9.6,0.06,0.32),trot:new THREE.BoxGeometry(0.06,1.6,0.18)};
-}
 class Heli{
   constructor(color){
-    const g=heliGeoms();this.mat=new THREE.MeshLambertMaterial({vertexColors:true,color:color??0xf2f2f2});
+    const g=heliModel(),M=carMats();this.mat=carPaint(color??0xf2f2f2,false);
     this.group=new THREE.Group();this.group.rotation.order='YXZ';
-    this.body=new THREE.Mesh(g.body,this.mat);this.trim=new THREE.Mesh(g.trim,MAT.trim);
-    this.rot=new THREE.Group();const b1=new THREE.Mesh(g.rotor,HELI_ROTOR_MAT),b2=new THREE.Mesh(g.rotor,HELI_ROTOR_MAT);b2.rotation.y=Math.PI/2;this.rot.add(b1,b2);this.rot.position.set(0,2.48,0);
-    this.trot=new THREE.Group();this.trot.add(new THREE.Mesh(g.trot,HELI_ROTOR_MAT));this.trot.position.set(0.16,2.05,-5.2);
-    this.group.add(this.body,this.trim,this.rot,this.trot);this.body.castShadow=this.trim.castShadow=b1.castShadow=b2.castShadow=true;scene.add(this.group);
+    this.body=new THREE.Mesh(g.body,this.mat);this.trim=new THREE.Mesh(g.trim,M.trim);this.glass=new THREE.Mesh(g.glass,M.glass);
+    this.rot=new THREE.Group();const b1=new THREE.Mesh(g.rotor,HELI_ROTOR_MAT),b2=new THREE.Mesh(g.rotor,HELI_ROTOR_MAT);b2.rotation.y=Math.PI/2;this.rot.add(b1,b2);this.rot.position.set(0,2.84,0);
+    this.trot=new THREE.Group();this.trot.add(new THREE.Mesh(g.trot,HELI_ROTOR_MAT));this.trot.position.set(0.16,2.15,-5.2);
+    this.group.add(this.body,this.trim,this.glass,this.rot,this.trot);this.body.castShadow=this.trim.castShadow=this.glass.castShadow=b1.castShadow=b2.castShadow=true;scene.add(this.group);
     this.x=0;this.y=0;this.z=0;this.h=0;this.vx=0;this.vy=0;this.vz=0;this.rotor=0;this.health=100;this.occupied=false;this.pitch=0;this.roll=0;
     this.onGround=true;this.burnt=false;this.onFire=false;this.fireT=0;this.owned=false;this.home=null;this.ctrl={f:0,yaw:0,v:0};this.deadT=0;
   }

@@ -28,7 +28,7 @@ $('mute').addEventListener('touchstart',e=>{e.stopPropagation();},{passive:true}
 $('gfx').addEventListener('touchstart',e=>{e.stopPropagation();},{passive:true});
 $('gfx').addEventListener('click',()=>{qLevel=(qLevel+2)%3;autoQ=false;try{localStorage.setItem('palmera_q',String(qLevel));}catch(e){}applyQuality();showToast('Grafik: '+QUALITY[qLevel].name,'#ffffff');});
 for(const cs of clerkSpecs){const h=new Human(cs.colors);h.g.position.set(cs.x,cs.y,cs.z);h.g.rotation.y=cs.h;h.armL.rotation.x=-0.3;h.armR.rotation.x=-0.3;scene.add(h.g);}
-buildMinimap();resizeMM();initialPopulation();applyQuality();updateSky();
+buildMinimap();resizeMM();initialPopulation();applyQuality();updateSky();updateEnv(game.time,nightF,true);
 for(const home of heliHomes()){if(home.cond&&!home.cond())continue;spawnHeli(home.x,home.y,home.z,home.h,home.color,home.id);}
 if(OWN.cars.length&&INT.garage)spawnOwnedCar(OWN.cars.length-1,INT.garage.carSpot);
 destMarker.show(true);cpMarker.show(true);try{renderer.compile(scene,camera);}catch(e){}destMarker.show(false);cpMarker.show(false);

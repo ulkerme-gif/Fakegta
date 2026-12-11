@@ -183,39 +183,10 @@ function canvasTex(draw,size=256,repeat=true,hgt){
   t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy()); return t;
 }
 const cssRGB=(r,g,b)=>`rgb(${r|0},${g|0},${b|0})`;
-function makeFacade(kind,emissive){
-  const rr=mulberry32(kind.length*97+(emissive?5:0));
-  return canvasTex((g)=>{
-    g.fillStyle=emissive?'#000':'#f4f1ea'; g.fillRect(0,0,256,256);
-    if(!emissive) for(let i=0;i<900;i++){const v=200+rr()*55;g.fillStyle=`rgba(${v|0},${v|0},${(v-8)|0},0.25)`;g.fillRect(rr()*256,rr()*256,2,2);}
-    if(kind==='office'){
-      for(let r=0;r<4;r++)for(let c=0;c<4;c++){const x=c*64,y=r*64;
-        if(!emissive){const b=0.85+rr()*0.3;const gr=g.createLinearGradient(0,y+8,0,y+52);gr.addColorStop(0,cssRGB(50*b,72*b,98*b));gr.addColorStop(1,cssRGB(125*b,155*b,182*b));g.fillStyle=gr;g.fillRect(x+4,y+8,56,44);g.fillStyle='rgba(230,236,240,0.6)';g.fillRect(x+31,y+8,2,44);g.fillStyle='rgba(0,0,0,0.10)';g.fillRect(x,y+56,64,8);}
-        else if(rr()<0.4){g.fillStyle=['#ffd98a','#fff0c8','#ffc870','#cfe6ff'][Math.floor(rr()*4)];g.fillRect(x+4,y+8,56,44);}
-      }
-    } else if(kind==='stucco'){
-      for(let r=0;r<2;r++)for(let c=0;c<2;c++){const x=c*128,y=r*128;
-        if(!emissive){g.fillStyle='rgba(0,0,0,0.12)';g.fillRect(x+34,y+30,60,78);const gr=g.createLinearGradient(0,y+34,0,y+104);gr.addColorStop(0,'#2c3a48');gr.addColorStop(1,'#6c8296');g.fillStyle=gr;g.fillRect(x+38,y+34,52,70);g.fillStyle='rgba(255,255,255,0.75)';g.fillRect(x+62,y+34,4,70);g.fillRect(x+38,y+66,52,4);g.fillStyle='rgba(0,0,0,0.18)';g.fillRect(x+30,y+106,68,6);}
-        else if(rr()<0.45){g.fillStyle=['#ffcf7a','#ffe2a8','#ffb860'][Math.floor(rr()*3)];g.fillRect(x+38,y+34,52,70);}
-      }
-    } else {
-      if(!emissive){for(let x=0;x<256;x+=8){g.fillStyle=(x/8)%2?'rgba(0,0,0,0.07)':'rgba(255,255,255,0.10)';g.fillRect(x,0,4,256);}g.fillStyle='rgba(0,0,0,0.15)';g.fillRect(0,200,256,6);}
-      for(let c=0;c<4;c++){const x=c*64+10;if(!emissive){g.fillStyle='#3a4a58';g.fillRect(x,50,44,26);}else if(rr()<0.3){g.fillStyle='#ffd27a';g.fillRect(x,50,44,26);}}
-    }
-  });
-}
-const FACADE={office:{w:16,h:14},stucco:{w:12,h:7},ind:{w:16,h:12}};
-for(const k of ['office','stucco','ind']) FACADE[k].mat=new THREE.MeshLambertMaterial({map:makeFacade(k,false),vertexColors:true,emissive:0xffffff,emissiveMap:makeFacade(k,true),emissiveIntensity:0});
-const asphaltTex=canvasTex((g)=>{g.fillStyle='#6e6e72';g.fillRect(0,0,256,256);for(let i=0;i<5000;i++){const v=70+Math.random()*70;g.fillStyle=`rgba(${v|0},${v|0},${(v+4)|0},0.45)`;g.fillRect(Math.random()*256,Math.random()*256,2,2);}g.strokeStyle='rgba(40,40,44,0.35)';g.lineWidth=1.5;for(let i=0;i<6;i++){g.beginPath();let x=Math.random()*256,y=Math.random()*256;g.moveTo(x,y);for(let k=0;k<6;k++){x+=Math.random()*30-15;y+=Math.random()*30-15;g.lineTo(x,y);}g.stroke();}});
-asphaltTex.repeat.set(70,70);
-const noiseTex=canvasTex((g)=>{g.fillStyle='#e6e6e6';g.fillRect(0,0,256,256);for(let i=0;i<3500;i++){const v=170+Math.random()*85;g.fillStyle=`rgba(${v|0},${v|0},${v|0},0.5)`;const s=1+Math.random()*3;g.fillRect(Math.random()*256,Math.random()*256,s,s);}});
-const pavingTex=canvasTex((g)=>{g.fillStyle='#ebe8e1';g.fillRect(0,0,128,128);for(let i=0;i<900;i++){const v=200+Math.random()*50;g.fillStyle=`rgba(${v|0},${v|0},${(v-6)|0},0.5)`;g.fillRect(Math.random()*128,Math.random()*128,2,2);}g.fillStyle='rgba(120,112,100,0.35)';g.fillRect(0,0,128,2);g.fillRect(0,64,128,2);g.fillRect(0,0,2,128);g.fillRect(64,0,2,128);},128);
 const beamTex=canvasTex((g)=>{const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#000');gr.addColorStop(1,'#fff');g.fillStyle=gr;g.fillRect(0,0,256,256);},256,false);
 beamTex.colorSpace=THREE.NoColorSpace;
 
 const MAT={
-  paving:new THREE.MeshLambertMaterial({vertexColors:true,map:pavingTex}),
-  noisy:new THREE.MeshLambertMaterial({vertexColors:true,map:noiseTex}),
   roof:new THREE.MeshLambertMaterial({vertexColors:true}),
   mark:new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),
   human:new THREE.MeshLambertMaterial({vertexColors:true}),
