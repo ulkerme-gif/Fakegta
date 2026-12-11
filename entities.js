@@ -9,6 +9,8 @@ const SHOES=[0x222222,0xeeeeee,0x5a3a22,0xb03a2e];
 const HAIR=[0x2a1c12,0x111111,0x6b4423,0xd6b370,0x888888,0xa0522d];
 const PLAYER_COLORS={skin:0xb97a4f,shirt:0xd9541e,pants:0x27344d,shoes:0xf0f0f0,hair:0x1a1410,cap:0x1d2b3a};
 const OUTFITS=[PLAYER_COLORS,{skin:0xb97a4f,shirt:0x2e86de,pants:0x2d2d2d,shoes:0xffffff,hair:0x1a1410,cap:null},{skin:0xb97a4f,shirt:0xf5f5f5,pants:0x3b5b8c,shoes:0x222222,hair:0x1a1410,cap:0xb03a2e},{skin:0xb97a4f,shirt:0x1e1e1e,pants:0x1e1e1e,shoes:0xd0d0d0,hair:0x1a1410,cap:null},{skin:0xb97a4f,shirt:0x27ae60,pants:0xc2b280,shoes:0x5a3a22,hair:0x1a1410,cap:0xf1c40f},{skin:0xb97a4f,shirt:0x8e44ad,pants:0x222222,shoes:0xeeeeee,hair:0x1a1410,cap:0x111111}];
+let PLOOK=null;try{PLOOK=JSON.parse(localStorage.getItem('palmera_look')||'null');}catch(e){}
+function savePlayerLook(){try{localStorage.setItem('palmera_look',JSON.stringify(PLOOK));}catch(e){}}
 let outfitIdx=0;try{outfitIdx=(parseInt(localStorage.getItem('palmera_outfit')||'0',10)||0)%OUTFITS.length;}catch(e){}
 const COP_COLORS={skin:0xc68642,shirt:0x23395d,pants:0x1a1a2e,shoes:0x111111,hair:0x111111,cap:0x1a1a2e};
 // Human sınıfı gfx.js içinde (iskeletli tek parça model)
@@ -54,17 +56,18 @@ class Ped{
 
 // ================= CARS =================
 const GLASS=C(0x1d2733),TRIMC=C(0x2a2a2d);
-const CAR_T={sport:{max:47,acc:21},suv:{max:34,acc:14},sedan:{max:31,acc:13},taxi:{max:31,acc:13},coupe:{max:39,acc:17},pickup:{max:28,acc:12},van:{max:25,acc:10},police:{max:37,acc:16}};
+const CAR_T={hatch:{max:31,acc:14},muscle:{max:45,acc:20},super:{max:56,acc:26},offroad:{max:34,acc:16},bus:{max:23,acc:7},truck:{max:25,acc:8},firetruck:{max:29,acc:10},ambulance:{max:34,acc:14},bike:{max:47,acc:25},sport:{max:47,acc:21},suv:{max:34,acc:14},sedan:{max:31,acc:13},taxi:{max:31,acc:13},coupe:{max:39,acc:17},pickup:{max:28,acc:12},van:{max:25,acc:10},police:{max:37,acc:16}};
 const CAR_COLORS=[0xb8322a,0x24384f,0xe8eaea,0x7b8287,0x17907a,0xd2601e,0x6f3e8c,0x2f7d43,0x2c2c30,0x4f7fae,0xa57d52,0x9b1b30,0xdcd0b0];
 let carSeq=0;const TP={x:0,z:0};
 class Car{
   constructor(type,color){
-    this.id=++carSeq;this.type=type;this.T=CAR_T[type];const g=this.geo=carModel(type),M=carMats();
-    this.mat=carPaint(type==='police'?0xffffff:type==='taxi'?0xf2c12e:(color??mpick(CAR_COLORS)),g.vc);
-    this.group=new THREE.Group();this.body=new THREE.Mesh(g.body,this.mat);this.detail=new THREE.Mesh(g.detail,M.detail);
+    this.id=++carSeq;this.type=type;this.T=Object.assign({},CAR_T[type]);this.mods={eng:0,brk:0,arm:0,nitro:0,neon:null,rim:null};this.nitroFuel=1;this.lean=0;this.pitch=0;const g=this.geo=carModel(type),M=carMats();
+    this.mat=carPaint(type==='police'||type==='ambulance'?0xffffff:type==='taxi'?0xf2c12e:type==='firetruck'?0xc0281e:type==='bus'?(color??mpick([0xf2c12e,0x2e86de,0xe8eaea])):(color??mpick(CAR_COLORS)),g.vc);
+    this.group=new THREE.Group();this.group.rotation.order='YXZ';this.body=new THREE.Mesh(g.body,this.mat);this.detail=new THREE.Mesh(g.detail,M.detail);
     this.group.add(this.body,this.detail);this.body.castShadow=this.detail.castShadow=true;this.wspin=0;
     this.blob=new THREE.Mesh(BLOB_GEO,BLOB_MAT);this.blob.scale.set(g.W+0.7,1,g.L*2+0.8);this.blob.position.y=0.04;this.group.add(this.blob);
     this.hl=new THREE.Mesh(BLOB_GEO,HL_MAT);this.hl.scale.set(4.2,1,11);this.hl.position.set(0,0.06,g.L+5.2);this.hl.visible=false;this.group.add(this.hl);
+    if(CARDEF[type]&&CARDEF[type].lightbar){const lb=new THREE.BoxGeometry(0.5,0.14,0.26),y=type==='firetruck'?2.62:2.15,z=type==='firetruck'?2.6:1.3;const a=new THREE.Mesh(lb,MAT.sirenR),c=new THREE.Mesh(lb,MAT.sirenB);a.position.set(-0.3,y,z);c.position.set(0.3,y,z);this.group.add(a,c);}
     if(type==='police'){const lb=new THREE.BoxGeometry(0.5,0.14,0.26);const a=new THREE.Mesh(lb,MAT.sirenR),c=new THREE.Mesh(lb,MAT.sirenB);a.position.set(-0.28,g.roofY+0.09,-0.35);c.position.set(0.28,g.roofY+0.09,-0.35);
       const base=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.05,0.34),M.trim);base.position.set(0,g.roofY+0.01,-0.35);this.group.add(a,c,base);}
     this.x=0;this.z=0;this.y=0;this.h=0;this.vx=0;this.vz=0;this.steerAng=0;this.health=100;this.role='traffic';this.ai=null;
@@ -73,17 +76,29 @@ class Car{
   }
   get speed(){return this.vx*Math.sin(this.h)+this.vz*Math.cos(this.h);}
   place(x,z,h){this.x=x;this.z=z;this.h=h;this.y=groundY(x,z);this.vx=this.vz=0;this.sync();}
-  sync(){const g=this.group;g.position.set(this.x,this.y,this.z);g.rotation.y=this.h;g.rotation.z=clamp(this.steerAng*this.speed*0.01,-0.06,0.06);this.hl.visible=nightF>0.12&&!this.burnt&&(this.role==='traffic'||this.role==='police'||this.role==='player'||this.role==='policeIdle');}
-  remove(){scene.remove(this.group);this.mat.dispose();}
+  sync(){const g=this.group,G=this.geo;g.position.set(this.x,this.y,this.z);g.rotation.y=this.h;
+    const fx=Math.sin(this.h),fz=Math.cos(this.h),Lh=Math.min(G.L*0.8,2.4);let tp=0,tr=0;
+    if(this.x>CITY_MAX-4){const hf=groundY(this.x+fx*Lh,this.z+fz*Lh),hb=groundY(this.x-fx*Lh,this.z-fz*Lh),hl=groundY(this.x+fz*0.9,this.z-fx*0.9),hr=groundY(this.x-fz*0.9,this.z+fx*0.9);tp=-Math.atan2(hf-hb,2*Lh);tr=G.bike?0:Math.atan2(hl-hr,1.8)*0.8;}
+    this.pitch+=(tp-this.pitch)*0.3;g.rotation.x=this.pitch;
+    if(G.bike){const ln=clamp(-this.steerAng*this.speed*0.05,-0.6,0.6);this.lean+=(ln-this.lean)*0.2;g.rotation.z=this.lean;
+      const npc=(this.role==='traffic'||this.role==='police'||this.role==='policeIdle'||this.role==='script')&&!this.burnt;
+      if(npc&&!this.rider){this.rider=new Human(this.type==='police'?COP_COLORS:randomLook());riderPose(this.rider);this.rider.g.position.set(0,0.12,-0.18);g.add(this.rider.g);}
+      if(this.rider)this.rider.g.visible=npc;}
+    else g.rotation.z=clamp(this.steerAng*this.speed*0.01,-0.06,0.06)+tr;
+    this.hl.visible=nightF>0.12&&!this.burnt&&(this.role==='traffic'||this.role==='police'||this.role==='player'||this.role==='policeIdle'||this.role==='script');}
+  setMods(m){Object.assign(this.mods,m||{});const b=CAR_T[this.type];this.T.max=b.max*(1+0.09*this.mods.eng);this.T.acc=b.acc*(1+0.14*this.mods.eng);}
+  remove(){scene.remove(this.group);this.mat.dispose();if(this.rider)this.rider.dispose();}
   physics(dt){
     const T=this.T,inp=this.input;let fx=Math.sin(this.h),fz=Math.cos(this.h);
     let fwd=this.vx*fx+this.vz*fz,lx=this.vx-fx*fwd,lz=this.vz-fz*fwd;
     const thr=this.burnt?0:inp.thr;
-    if(inp.brake||this.burnt){fwd-=Math.sign(fwd)*Math.min(Math.abs(fwd),18*dt);}
-    else if(thr>0.05){if(fwd<-0.5)fwd+=30*thr*dt;else fwd+=T.acc*thr*dt*(1-Math.max(0,fwd)/T.max);}
+    const bk=1+0.3*this.mods.brk;if(inp.brake||this.burnt){fwd-=Math.sign(fwd)*Math.min(Math.abs(fwd),18*bk*dt);}
+    else if(thr>0.05){if(fwd<-0.5)fwd+=30*bk*thr*dt;else fwd+=T.acc*thr*dt*(1-Math.max(0,fwd)/T.max);}
     else if(thr<-0.05){if(fwd>0.5)fwd-=30*(-thr)*dt;else fwd=Math.max(fwd-T.acc*0.6*(-thr)*dt,-9);}
     else{const r=3.5*dt;fwd=Math.abs(fwd)<=r?0:fwd-Math.sign(fwd)*r;}
     if(inp.hb)fwd-=Math.sign(fwd)*Math.min(Math.abs(fwd),7*dt);
+    this.nitroOn=false;if(this.mods.nitro&&inp.nitro&&this.nitroFuel>0.02&&fwd>2){fwd=Math.min(fwd+16*dt,T.max*1.4);this.nitroFuel=Math.max(0,this.nitroFuel-dt*0.32);this.nitroOn=true;}else this.nitroFuel=Math.min(1,this.nitroFuel+dt*0.07);
+    if(this.pitch)fwd+=Math.sin(this.pitch)*9.8*dt*0.8;
     const sf=Math.min(Math.abs(fwd)/T.max,1),maxSt=0.62*(1-0.58*sf);
     this.steerAng+=(-(this.burnt?0:inp.steer)*maxSt-this.steerAng)*Math.min(1,dt*8);
     let turn=fwd/2.7*Math.tan(this.steerAng);if(inp.hb)turn*=1.4;this.h+=turn*dt;
@@ -91,9 +106,7 @@ class Car{
     fx=Math.sin(this.h);fz=Math.cos(this.h);this.vx=fx*fwd+lx;this.vz=fz*fwd+lz;this.wspin=(this.wspin+fwd*dt/this.geo.wr)%6.2832;
     if(this.x<SHORE+1&&!onPier(this.x,this.z)){const w=Math.exp(-3*dt);this.vx*=w;this.vz*=w;}
     this.x+=this.vx*dt;this.z+=this.vz*dt;
-    const xmin=onPier(this.x,this.z)?-557:XMIN;
-    if(this.x<xmin){this.x=xmin;if(this.vx<0)this.vx*=-0.3;}if(this.x>XMAX){this.x=XMAX;if(this.vx>0)this.vx*=-0.3;}
-    if(this.z<ZMIN){this.z=ZMIN;if(this.vz<0)this.vz*=-0.3;}if(this.z>ZMAX){this.z=ZMAX;if(this.vz>0)this.vz*=-0.3;}
+    {const px=this.x,pz=this.z;clampBounds(this);if(this.x!==px)this.vx*=-0.3;if(this.z!==pz)this.vz*=-0.3;}
     this.collideStatics();
     this.y+=(groundY(this.x,this.z)-this.y)*Math.min(1,dt*12);
   }
@@ -104,7 +117,8 @@ class Car{
   }
   onImpact(s,px,pz){
     if(s>4)parts.emit('spark',px,this.y+0.7,pz,Math.min(10,Math.floor(s/2)));
-    if(s>7)this.health-=(s-7)*2.6;
+    if(s>7)this.health-=(s-7)*2.6/(1+0.4*this.mods.arm);
+    if(this.geo.bike&&this.role==='player'&&s>11)bikeCrash(this,s);
     if(this.role==='traffic'&&s>6)this.stunT=1.5;
     const d=Math.hypot(this.x-player.x,this.z-player.z);if(s>3&&d<60)audio.impact(Math.min(1,s/20)*(1-d/60));
   }

@@ -4,8 +4,8 @@
 const OWN={cars:[],heli:false,active:null};
 try{const d=JSON.parse(localStorage.getItem('palmera_own')||'null');if(d){OWN.cars=Array.isArray(d.cars)?d.cars:[];OWN.heli=!!d.heli;}}catch(e){}
 function saveOwn(){try{localStorage.setItem('palmera_own',JSON.stringify({cars:OWN.cars,heli:OWN.heli}));}catch(e){}}
-const CAR_NAMES={sedan:'Sedan',taxi:'Taksi',coupe:'Kupe',pickup:'Kamyonet',van:'Minibüs',police:'Polis arabası',sport:'Spor araba',suv:'SUV'};
-const DEALER=[{type:'sedan',price:1500},{type:'van',price:1800},{type:'pickup',price:2200},{type:'suv',price:5000},{type:'coupe',price:6500},{type:'sport',price:12000},{type:'heli',price:30000}];
+const CAR_NAMES={sedan:'Sedan',taxi:'Taksi',coupe:'Kupe',pickup:'Kamyonet',van:'Minibüs',police:'Polis arabası',sport:'Spor araba',suv:'SUV',hatch:'Hatchback',muscle:'Kas arabası',super:'Süper spor',offroad:'Arazi aracı',bus:'Otobüs',truck:'Kamyon',firetruck:'İtfaiye',ambulance:'Ambulans',bike:'Motosiklet'};
+const DEALER=[{type:'hatch',price:1200},{type:'sedan',price:1500},{type:'bike',price:2500},{type:'pickup',price:2200},{type:'offroad',price:4500},{type:'suv',price:5000},{type:'coupe',price:6500},{type:'muscle',price:9000},{type:'sport',price:12000},{type:'super',price:25000},{type:'heli',price:30000}];
 const SWATCH=[0xb8322a,0x24384f,0xe8eaea,0x2c2c30,0x17907a,0xd2601e,0xf2c12e,0x6f3e8c];
 let dealerColor=0;
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
@@ -59,7 +59,7 @@ function buyVehicle(d){
 function spawnOwnedCar(i,spot){
   const o=OWN.cars[i];if(!o||!spot)return null;
   if(OWN.active&&OWN.active!==player.car&&cars.includes(OWN.active)){OWN.active.remove();cars.splice(cars.indexOf(OWN.active),1);}
-  const c=new Car(o.type,o.color);c.place(spot.x,spot.z,spot.h);c.role='empty';c.owned=true;c.ownIdx=i;c.input.brake=true;cars.push(c);OWN.active=c;return c;
+  const c=new Car(o.type,o.color);if(o.mods)c.setMods(o.mods);c.place(spot.x,spot.z,spot.h);c.role='empty';c.owned=true;c.ownIdx=i;c.input.brake=true;cars.push(c);OWN.active=c;return c;
 }
 function callCar(i){
   let s=null;for(let k=0;k<6&&!s;k++)s=randomRoadSpot(18,60+k*20,false,true);
@@ -69,7 +69,7 @@ function callCar(i){
 function storeCar(){
   const c=player.car;if(!c)return;if(Math.abs(c.speed)>1.5){setHint('Önce tamamen dur',1.5);return;}
   if(c.type==='police'){setHint('Polis arabası garaja konamaz',2);return;}
-  if(!c.owned){if(OWN.cars.length>=6){setHint('Garaj dolu (en fazla 6 araba)',2.5);return;}OWN.cars.push({type:c.type,color:c.mat.color.getHex()});c.owned=true;c.ownIdx=OWN.cars.length-1;saveOwn();notify(CAR_NAMES[c.type]+' artık senin!');}
+  if(!c.owned){if(OWN.cars.length>=6){setHint('Garaj dolu (en fazla 6 araba)',2.5);return;}OWN.cars.push({type:c.type,color:c.mat.color.getHex(),mods:Object.assign({},c.mods)});c.owned=true;c.ownIdx=OWN.cars.length-1;saveOwn();notify(CAR_NAMES[c.type]+' artık senin!');}
   else notify('Araban garajda, tamir edildi.');
   c.health=100;c.mat.color.setHex(OWN.cars[c.ownIdx]?OWN.cars[c.ownIdx].color:c.mat.color.getHex());exitCar(true);OWN.active=c;save();audio.success();
 }

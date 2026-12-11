@@ -41,11 +41,13 @@ const CELL=72, ROAD=16, HALF=8, N=10, ORIGIN=-360, LANE=4;
 const roadC = i=>ORIGIN+i*CELL;
 const CITY_MIN = ORIGIN-HALF, CITY_MAX = ORIGIN+N*CELL+HALF;
 const SHORE=-443, PIER_Z=40;
-const XMIN=-452, XMAX=392, ZMIN=-392, ZMAX=392;
+const XMIN=-452, XMAX=392, ZMIN=-392, ZMAX=392, EXMAX=1500, EZMIN=-760, EZMAX=760;
+let EASTH=null;
 function onPier(x,z){ return x<-424 && x>-562 && Math.abs(z-PIER_Z)<3.0; }
 function sandY(x){ if(x>-430) return -0.1*((CITY_MIN-x)/62); return -0.1-((-430-x)/40)*1.1; }
 function groundY(x,z){
   if(onPier(x,z)) return x>-437 ? lerp(sandY(x),0.85,clamp((-425-x)/12,0,1)) : 0.85;
+  if(x>CITY_MAX&&EASTH) return EASTH(x,z);
   if(x<CITY_MIN) return sandY(x);
   const lx=x-ORIGIN, lz=z-ORIGIN;
   if(lx<=0||lz<=0||lx>=N*CELL||lz>=N*CELL) return 0;
@@ -127,7 +129,10 @@ function pointInBuilding(x,y,z){
 function surfaceY(x,z,maxY){let top=groundY(x,z);const n=queryStatics(x,z,0.1);for(let i=0;i<n;i++){const o=QR[i];if(o.circle)continue;if(x>=o.x0&&x<=o.x1&&z>=o.z0&&z<=o.z1&&o.h<=maxY&&o.h>top)top=o.h;}return top;}
 function roofRectAt(x,z,y){const n=queryStatics(x,z,0.1);let best=null;for(let i=0;i<n;i++){const o=QR[i];if(o.circle)continue;if(x>=o.x0&&x<=o.x1&&z>=o.z0&&z<=o.z1&&Math.abs(o.h-y)<0.7){if(!best||(o.x1-o.x0)*(o.z1-o.z0)>(best.x1-best.x0)*(best.z1-best.z0))best=o;}}
   return best?{x0:best.x0+0.6,x1:best.x1-0.6,z0:best.z0+0.6,z1:best.z1-0.6,fall:true}:null;}
-function clampBounds(o){ const xmin=onPier(o.x,o.z)?-558:XMIN; o.x=clamp(o.x,xmin,XMAX); o.z=clamp(o.z,ZMIN,ZMAX); }
+function clampBounds(o){ const xmin=onPier(o.x,o.z)?-558:XMIN;
+  if(o.x>XMAX){o.x=Math.min(o.x,EXMAX);o.z=clamp(o.z,EZMIN,EZMAX);}
+  else if((o.z<ZMIN||o.z>ZMAX)&&o.x>XMAX-60){o.x=XMAX+0.05;o.z=clamp(o.z,EZMIN,EZMAX);}
+  else{o.x=Math.max(o.x,xmin);o.z=clamp(o.z,ZMIN,ZMAX);} }
 
 // ================= GEOMETRY BUILDER =================
 class GB{

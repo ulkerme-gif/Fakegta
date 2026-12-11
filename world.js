@@ -166,7 +166,7 @@ function streetFurniture(r,d,bi,bj){
     if(drand()<0.45){const p=edgePoint(r,s,0.06,1.1);PROPS.hydrant.push({x:p.x,z:p.z,r:p.face});circCol(p.x,p.z,0.22);}
     if(busy&&drand()<0.13){const p=edgePoint(r,s,0.75,1.35);PROPS.busstop.push({x:p.x,z:p.z,r:p.face});}
   }
-  if(d==='park'||d==='hospital'||d==='police'){const n=d==='park'?16:6;for(let i=0;i<n;i++){const x=DR(r.x0+5,r.x1-5),z=DR(r.z0+5,r.z1-5);PROPS.bush.push({x,z,y:0.265,s:DR(0.7,1.3),r:DR(0,6)});}}
+  if(d==='park'){const n=16;for(let i=0;i<n;i++){const x=DR(r.x0+5,r.x1-5),z=DR(r.z0+5,r.z1-5);PROPS.bush.push({x,z,y:0.265,s:DR(0.7,1.3),r:DR(0,6)});}}
   if(d==='downtown'&&drand()<0.5){for(const s of ['W','E','N','S'])for(const f of [0.25,0.75])if(drand()<0.5){const p=edgePoint(r,s,f,4.6);PROPS.bush.push({x:p.x,z:p.z,y:0.265,s:0.7,r:DR(0,6)});}}
 }
 function genMarkings(){
@@ -198,9 +198,8 @@ function genMarkings(){
 }
 function genOuter(){
   const G=C(0xd2c58e),G2=C(0xbdc08c),F=1500;
-  flatQ(outerGB,CITY_MIN,-F,F,CITY_MIN,-0.02,G,10);
-  flatQ(outerGB,CITY_MIN,CITY_MAX,F,F,-0.02,G2,10);
-  flatQ(outerGB,CITY_MAX,CITY_MIN,F,CITY_MAX,-0.02,G,10);
+  flatQ(outerGB,CITY_MIN,-F,CITY_MAX,CITY_MIN,-0.02,G,10);
+  flatQ(outerGB,CITY_MIN,CITY_MAX,CITY_MAX,F,-0.02,G2,10);
   // beach sand (sloped)
   const s1=C(0xffffff),s2=C(0xf2ece0),s3=C(0xa8977a),K=9;
   outerSandGB.quad([-430,sandY(-430),F],[CITY_MIN,0,F],[CITY_MIN,0,-F],[-430,sandY(-430),-F],null,[-430/K,F/K,CITY_MIN/K,F/K,CITY_MIN/K,-F/K,-430/K,-F/K],[s2,s1,s1,s2]);
@@ -277,73 +276,31 @@ function lbox(fr,lx0,ly0,lz0,lx1,ly1,lz1,col,collide){const [ax,az]=L2W(fr,lx0,l
 function lpoint(fr,lx,lz){const [x,z]=L2W(fr,lx,lz);return{x,z};}
 function addClerk(fr,lx,lz,colors){const p=lpoint(fr,lx,lz);clerkSpecs.push({x:p.x,z:p.z,y:fr.y0,h:fr.rotOut,colors});}
 function addInteract(fr,lx,lz,label,act){const p=lpoint(fr,lx,lz);interactions.push({x:p.x,z:p.z,r:1.6,label,act,level:null});}
-const GOODS=[0xe74c3c,0xf1c40f,0x3498db,0x2ecc71,0xe67e22,0x9b59b6,0xecf0f1,0xff7eb6];
-function marketProps(fr){const {La,Lb,D}=fr;
-  lbox(fr,Lb-4.6,0,1.6,Lb-0.4,1.05,2.5,0x8b5a3c,true);lbox(fr,Lb-4.7,1.05,1.5,Lb-0.3,1.12,2.6,0xe8e2d6);lbox(fr,Lb-3.2,1.12,1.8,Lb-2.5,1.45,2.3,0x2a2a2e);
-  addClerk(fr,Lb-2.4,3.4,{skin:0xe0ac69,shirt:0x2e8b57,pants:0x2b2b2b,shoes:0x111111,hair:0x2a1c12,cap:0x2e8b57});
-  for(let i=0;i<3;i++){const lx=La+1.8+i*3.0;lbox(fr,lx,0,4.2,lx+1.0,1.9,D-2.6,0xcfcfcf,true);for(const h of [0.45,1.0,1.55])lbox(fr,lx-0.06,h,4.3,lx+1.06,h+0.3,D-2.7,pick(GOODS));}
-  lbox(fr,La+0.4,0,D-0.9,Lb-0.4,2.5,D-0.05,0xd9e6ee,true);for(let x=La+0.9;x<Lb-1.5;x+=1.4)lbox(fr,x,0.3,D-0.96,x+1.1,2.3,D-0.9,0x8fb7cf);
-  lbox(fr,-1.2,0.005,0.4,1.2,0.03,2.0,0x3a3d42);
-  addInteract(fr,Lb-2.5,0.9,'Atıştırmalık al ($25): canını doldurur',()=>buyHeal(25));}
-function clothesProps(fr){const {La,Lb,D}=fr;
-  lbox(fr,-1.8,0,D-3.4,1.8,1.05,D-2.5,0xf2f2f2,true);lbox(fr,-1.9,1.05,D-3.5,1.9,1.12,D-2.4,0xd4a5b8);
-  addClerk(fr,0,D-1.5,{skin:0xffdbac,shirt:0xd35d8a,pants:0x222222,shoes:0x111111,hair:0x6b4423,cap:null});
-  for(const sgn of [-1,1]){const lx=sgn<0?La+0.9:Lb-0.9;
-    lbox(fr,lx-0.35,0,3,lx+0.35,0.03,D-5,0xe6e6e6,true);lbox(fr,lx-0.04,1.68,3,lx+0.04,1.74,D-5,0x8a8f96);lbox(fr,lx-0.05,0,3,lx+0.05,1.74,3.1,0x8a8f96);lbox(fr,lx-0.05,0,D-5.1,lx+0.05,1.74,D-5,0x8a8f96);
-    for(let z=3.3;z<D-5.2;z+=0.34)lbox(fr,lx-0.32,0.7,z,lx+0.32,1.66,z+0.12,pick(GOODS));}
-  for(const lz of [D*0.35,D*0.6]){lbox(fr,-1.5,0,lz,1.5,0.8,lz+1.4,0xb98d5f,true);for(let i=0;i<4;i++)lbox(fr,-1.3+i*0.7,0.8,lz+0.3,-0.8+i*0.7,0.95,lz+1.1,pick(GOODS));}
-  lbox(fr,La+0.02,0.3,1.2,La+0.08,2.4,2.6,0xdfe9f0);
-  addInteract(fr,0,D-4.3,'Kıyafet değiştir ($60)',()=>changeOutfit(60));}
-function homeProps(fr){const {La,Lb,D}=fr,sz=D*0.5;
-  lbox(fr,La+0.4,0,D-2.7,La+2.8,0.45,D-0.15,0x6b4a33,true);lbox(fr,La+0.45,0.45,D-2.65,La+2.75,0.65,D-0.2,0xf3f3f3);lbox(fr,La+0.5,0.65,D-2.0,La+2.7,0.72,D-0.6,0x3d5a80);lbox(fr,La+0.8,0.65,D-0.55,La+2.4,0.85,D-0.25,0xffffff);
-  lbox(fr,-1.6,0,sz,1.6,0.5,sz+0.95,0x7a4b3a,true);lbox(fr,-1.6,0.5,sz+0.65,1.6,1.05,sz+0.95,0x6a3f30);lbox(fr,-1.6,0.5,sz,-1.35,0.8,sz+0.95,0x6a3f30);lbox(fr,1.35,0.5,sz,1.6,0.8,sz+0.95,0x6a3f30);
-  lbox(fr,-2.6,0.005,sz-2.4,2.6,0.03,sz+0.4,0x9b4b3a);
-  lbox(fr,-1.0,0,sz-3.0,1.0,0.55,sz-2.5,0x2b2b2b,true);lbox(fr,-1.05,0.6,sz-2.85,1.05,1.8,sz-2.75,0x111111);lbox(fr,-0.95,0.68,sz-2.745,0.95,1.72,sz-2.73,0x3a6ea5);
-  lbox(fr,Lb-0.9,0,2.2,Lb-0.05,0.95,7.2,0xd9d4c7,true);lbox(fr,Lb-0.95,0.95,2.15,Lb,1.02,7.25,0x444444);lbox(fr,Lb-1.0,0,7.6,Lb-0.05,2.1,8.6,0xe8e8e8,true);
-  lbox(fr,Lb-3.6,0,3.5,Lb-2.2,0.78,5.5,0xb98d5f,true);
-  addInteract(fr,La+3.5,D-1.4,'Uyu ve kaydet',()=>sleepHome());}
-function plazaProps(fr,rec,ch){const {La,Lb,D}=fr;
-  lbox(fr,-3,0,6,3,1.1,7.2,0x26282c,true);lbox(fr,-3.1,1.1,5.9,3.1,1.18,7.3,0xf0f0f0);
-  addClerk(fr,0,8.3,{skin:0xc68642,shirt:0x2c3e50,pants:0x1f1f1f,shoes:0x111111,hair:0x111111,cap:null});
-  lbox(fr,-4.2,0,D-0.18,-1.4,3.2,D-0.02,0xa7b0b8);lbox(fr,1.4,0,D-0.18,4.2,3.2,D-0.02,0xa7b0b8);lbox(fr,-2.85,0,D-0.2,-2.75,3.2,D-0.17,0x5d656d);lbox(fr,2.75,0,D-0.2,2.85,3.2,D-0.17,0x5d656d);lbox(fr,-0.6,1.3,D-0.12,0.6,1.7,D-0.04,0x2b2f33);
-  for(const [lx,lz] of [[La+1.2,1.4],[Lb-1.2,1.4],[La+1.2,D-1.4],[Lb-1.2,D-1.4]]){lbox(fr,lx-0.45,0,lz-0.45,lx+0.45,0.6,lz+0.45,0x7a5a3a,true);lbox(fr,lx-0.65,0.6,lz-0.65,lx+0.65,1.9,lz+0.65,0x3f7a3a);}
-  for(const lx of [-7,7])for(const lz of [D*0.35,D*0.7])lbox(fr,lx-0.5,0,lz-0.5,lx+0.5,fr.ih,lz+0.5,0xdcdcd6,true);
-  for(const sgn of [-1,1]){const lx=sgn<0?La+0.6:Lb-0.6;lbox(fr,lx-0.45,0,D*0.4,lx+0.45,0.45,D*0.4+3,0x2c3e50,true);}
-  rec.elevPoint=lpoint(fr,0,D-5);addInteract(fr,0,D-1.4,'Asansör: çatıya çık',()=>goRoof());
-  const b=rec.b,H=rec.H,pc=C(0x8a8680);
-  ch.roof.box(b.x0,H,b.z0,b.x1,H+1.1,b.z0+0.4,pc);ch.roof.box(b.x0,H,b.z1-0.4,b.x1,H+1.1,b.z1,pc);ch.roof.box(b.x0,H,b.z0,b.x0+0.4,H+1.1,b.z1,pc);ch.roof.box(b.x1-0.4,H,b.z0,b.x1,H+1.1,b.z1,pc);
-  const hx0=b.x0+1.5,hx1=b.x0+5.5,hz0=b.z0+1.5,hz1=b.z0+5;ch.roof.box(hx0,H,hz0,hx1,H+3.2,hz1,C(0xb5b0a8));ch.roof.quad([hx0+1.1,H+0.01,hz1+0.03],[hx1-1.1,H+0.01,hz1+0.03],[hx1-1.1,H+2.5,hz1+0.03],[hx0+1.1,H+2.5,hz1+0.03],C(0x5a6066));
-  const hp=new THREE.Mesh(new THREE.CircleGeometry(5.5,32),new THREE.MeshLambertMaterial({map:helipadTex}));hp.rotation.x=-Math.PI/2;hp.position.set((b.x0+b.x1)/2+2,H+0.03,(b.z0+b.z1)/2+3);rec.helipad={x:(b.x0+b.x1)/2+2,y:H,z:(b.z0+b.z1)/2+3};hp.receiveShadow=true;scene.add(hp);
-  rec.roofRect={x0:b.x0+1.0,x1:b.x1-1.0,z0:b.z0+1.0,z1:b.z1-1.0};rec.roofSpawn={x:(hx0+hx1)/2,z:hz1+1.8,h:0};
-  interactions.push({x:(hx0+hx1)/2,z:hz1+1.2,r:1.8,label:'Asansör: lobiye in',act:()=>goLobby(),level:'roof'});}
-function policeProps(fr){const {La,Lb,D}=fr;
-  lbox(fr,-3,0,4,3,1.1,5,0x23395d,true);lbox(fr,-3.1,1.1,3.9,3.1,1.18,5.1,0xf0f0f0);
-  addClerk(fr,0,6,{skin:0xc68642,shirt:0x23395d,pants:0x1a1a2e,shoes:0x111111,hair:0x111111,cap:0x1a1a2e});
-  lbox(fr,La+0.3,0,1.5,La+1.0,0.5,D-2,0x6b4a33,true);lbox(fr,Lb-0.06,1.2,2,Lb-0.01,2.3,5.5,0xc8a46a);lbox(fr,Lb-0.06,1.2,6.5,Lb-0.01,2.3,9,0x2c3e50);}
-function hospProps(fr){const {D}=fr;
-  lbox(fr,-3.5,0,5,3.5,1.1,6,0xf5f5f5,true);lbox(fr,-3.5,0.3,4.95,3.5,0.5,5.0,0x1fae5a);lbox(fr,-3.6,1.1,4.9,3.6,1.18,6.1,0xdfe7e4);
-  addClerk(fr,0,7,{skin:0xf1c27d,shirt:0x5fb3a3,pants:0x5fb3a3,shoes:0xeeeeee,hair:0x2a1c12,cap:null});
-  for(let r=0;r<2;r++){const lz=D*0.45+r*2.2;lbox(fr,-6,0,lz,-1,0.45,lz+0.6,0x2e6da4,true);lbox(fr,-6,0.45,lz+0.5,-1,0.95,lz+0.6,0x2e6da4);lbox(fr,1,0,lz,6,0.45,lz+0.6,0x2e6da4,true);lbox(fr,1,0.45,lz+0.5,6,0.95,lz+0.6,0x2e6da4);}
-  addInteract(fr,0,3.8,'Tedavi ol ($50)',()=>buyHeal(50));}
-const displaySpecs=[];let DEALER_SPOT=null;
-function gunProps(fr){const {La,Lb,D}=fr;
-  lbox(fr,-3.2,0,D-3.6,3.2,1.05,D-2.7,0x3b3b3e,true);lbox(fr,-3.3,1.05,D-3.7,3.3,1.12,D-2.6,0x6b4a33);
-  addClerk(fr,0,D-1.6,{skin:0xc68642,shirt:0x4a5a3a,pants:0x2b2b2b,shoes:0x111111,hair:0x2a1c12,cap:0x4a5a3a});
-  lbox(fr,-4.5,1.0,D-0.12,4.5,3.4,D-0.02,0x6b4a33);for(let i=0;i<5;i++){const lx=-3.8+i*1.9;lbox(fr,lx,1.3+(i%2)*0.9,D-0.16,lx+1.4,1.5+(i%2)*0.9,D-0.1,0x1e1f22);lbox(fr,lx+0.2,1.15+(i%2)*0.9,D-0.16,lx+0.4,1.35+(i%2)*0.9,D-0.1,0x1e1f22);}
-  for(const sgn of [-1,1]){const lx=sgn<0?La+0.5:Lb-0.5;lbox(fr,lx-0.35,0,2,lx+0.35,1.0,D-5,0x2a2a2e,true);lbox(fr,lx-0.36,1.0,2,lx+0.36,1.08,D-5,0x9fb7c6);}
-  addInteract(fr,0,D-4.7,'Silah dükkanı',()=>openGunShop());}
-function dealerProps(fr,rec){const {La,Lb,D}=fr;
-  lbox(fr,-2.6,0,D-4.2,2.6,1.05,D-3.2,0xffffff,true);lbox(fr,-2.7,1.05,D-4.3,2.7,1.12,D-3.1,0x26282c);
-  addClerk(fr,0,D-2.2,{skin:0xffdbac,shirt:0xf5f5f5,pants:0x1f2a44,shoes:0x111111,hair:0x6b4423,cap:null});
-  for(const [lx,lz,ty,col,rot] of [[-6.5,8,'sport',0xd11f2b,0.6],[0,13,'suv',0x24384f,0],[6.5,8,'coupe',0xf2c12e,-0.6]]){const p=lpoint(fr,lx,lz);displaySpecs.push({x:p.x,z:p.z,h:fr.rotOut+Math.PI+rot,type:ty,color:col});lbox(fr,lx-2.6,0.005,lz-3.2,lx+2.6,0.03,lz+3.2,0x9aa3ab);}
-  addInteract(fr,0,D-5.6,'Araba satın al',()=>openDealer());}
-function garageProps(fr,rec){const {La,Lb,D}=fr;
-  lbox(fr,La+0.2,0,D-1.6,La+3.2,1.0,D-0.2,0x6b4a33,true);lbox(fr,La+0.2,1.0,D-1.6,La+3.2,1.08,D-0.2,0x8a8f96);
-  lbox(fr,Lb-0.8,0,D-4,Lb-0.1,2.2,D-0.4,0x4a5562,true);lbox(fr,-1.6,0.005,D*0.35,1.6,0.02,D*0.75,0x2b2b2b);
-  const c=lpoint(fr,0,D*0.55);rec.carSpot={x:c.x,z:c.z,h:fr.rotOut};
-  interactions.push({x:c.x,z:c.z,r:3.6,label:'Arabayı garaja koy',act:()=>storeCar(),level:null,inCar:true});
-  addInteract(fr,La+1.0,1.4,'Garajdan araç çıkar',()=>openGarageMenu());}
+const WASH_SPOT={x:0,z:0},POOLS=[];
 const SPECIAL={
+  '2,3':(ch,r,ix0,ix1,iz0,iz1)=>{
+    addEnterable(ch,{id:'jewel',name:'ALTIN KÖŞE',icon:{ch:'♦',col:'#f2c12e'},kind:'stucco',x0:ix0+1,x1:ix0+15,z0:iz0+1,z1:iz0+18,H:8,col:C(0x2a2420),side:'W',dc:iz0+9.5,sign:'ALTIN KÖŞE',signBg:'#1a1410',signFg:'#f2c12e',awning:0x1a1410,frameCol:0xc9a227,theme:{wall:C(0xf2e8d8),floor:C(0xe8dcc8),ceil:C(0xfaf6ee),trim:C(0xc9a227)},props:jewelProps});
+    addEnterable(ch,{id:'burger',name:'KIYI BURGER',icon:{ch:'B',col:'#ffb020'},kind:'stucco',x0:ix0+1,x1:ix0+15,z0:iz0+21,z1:iz0+39,H:7,col:C(0xf6d58a),side:'W',dc:iz0+30,sign:'KIYI BURGER',signBg:'#c0392b',signFg:'#ffd23f',awning:0xc0392b,theme:{wall:C(0xfff1d8),floor:C(0xe8d2b0),ceil:C(0xfff8ee),trim:C(0xc0392b)},props:burgerProps});
+    tower(ch,{x0:ix0+18,z0:iz0,x1:ix1,z1:iz0+22},8,22,STUCCO_C,'stucco');tower(ch,{x0:ix0+18,z0:iz0+25,x1:ix1,z1:iz1},8,18,STUCCO_C,'stucco');},
+  '3,5':(ch,r,ix0,ix1,iz0,iz1)=>{
+    addEnterable(ch,{id:'mod',name:'KIYI MODİFİYE',icon:{ch:'🔧',col:'#ff3fa4'},kind:'ind',x0:ix0+1,x1:ix0+22,z0:iz0+1,z1:iz0+21,H:8,ih:5.6,dw:6,dh:4.4,gap:2.9,noDoor:true,cleanRoof:true,col:C(0x3a3d42),side:'W',dc:iz0+11,sign:'KIYI MODİFİYE',signBg:'#111111',signFg:'#ff3fa4',theme:{wall:C(0xd8d8d4),floor:C(0x8a8a86),ceil:C(0xdcdcd8),trim:C(0x3a3d42)},props:modProps});
+    // oto yıkama (işletme)
+    {const x0=ix0+2,x1=ix0+20,z0=iz0+26,z1=iz0+38,cc=C(0x2e86de);ch.roof.box(x0,4.2,z0,x1,4.6,z1,cc,{bottom:true});for(const [x,z] of [[x0,z0],[x1-0.4,z0],[x0,z1-0.4],[x1-0.4,z1-0.4]]){ch.roof.box(x,0.25,z,x+0.4,4.2,z+0.4,C(0xdddddd));boxCol(x,z,x+0.4,z+0.4,4.2);}
+     for(const zz of [z0+3,z0+7])for(const s of [0,1]){const xx=s?x1-3:x0+2.4;ch.roof.box(xx,0.25,zz,xx+0.6,3.2,zz+0.6,C(s?0x3fd0ff:0xff7eb6));}flatQ(ch.roof,x0,z0,x1,z1,0.275,C(0x5a6a7a));
+     WASH_SPOT.x=(x0+x1)/2;WASH_SPOT.z=(z0+z1)/2;}
+    tower(ch,{x0:ix0+25,z0:iz0,x1:ix1,z1:iz1},8,24,STUCCO_C,'stucco');},
+  '1,7':(ch,r,ix0,ix1,iz0,iz1)=>{
+    addEnterable(ch,{id:'villa',name:'SAHİL VİLLASI',icon:{ch:'V',col:'#7dffa8'},kind:'stucco',x0:ix0+3,x1:ix0+21,z0:iz0+3,z1:iz0+24,H:8.5,ih:4.6,col:C(0xf4f1ea),side:'W',dc:iz0+13.5,sign:'VİLLA',signBg:'#2c3e50',frameCol:0x2a2420,theme:{wall:C(0xf6f1e6),floor:C(0xd8c3a5),ceil:C(0xffffff),trim:C(0x2a2420)},props:villaProps});
+    const px0=ix0+24,px1=ix0+40,pz0=iz0+6,pz1=iz0+17,rim=C(0xf2efe8);
+    ch.roof.box(px0,0.25,pz0,px1,0.75,pz0+0.6,rim);ch.roof.box(px0,0.25,pz1-0.6,px1,0.75,pz1,rim);ch.roof.box(px0,0.25,pz0,px0+0.6,0.75,pz1,rim);ch.roof.box(px1-0.6,0.25,pz0,px1,0.75,pz1,rim);
+    POOLS.push({x0:px0+0.6,x1:px1-0.6,z0:pz0+0.6,z1:pz1-0.6,y:0.62});flatQ(ch.roof,px0-2,pz0-2,px1+2,pz1+3,0.268,C(0xe6dccb),2);
+    for(let i=0;i<3;i++){const x=px0+2+i*4.5;ch.roof.box(x,0.27,pz1+1.0,x+0.8,0.55,pz1+2.6,C(0xffffff));ch.roof.box(x,0.55,pz1+2.2,x+0.8,0.95,pz1+2.6,C(0xffffff));}
+    boxCol(px0,pz0,px1,pz1,0.75);for(const [x,z] of [[px0-1,pz0-1],[px1+1,pz0-1],[px0-1,pz1+4],[px1+1,pz1+4]])addPalm(x,z,R(8,11));
+    for(let x=ix0+24;x<ix1-2;x+=4)PROPS.bush.push({x,z:iz1-1.5,y:0.265,s:1.1,r:x});
+    addHouse(ch,ix0+32,iz0+33,12,10,3.6,C(0xe8d8c0),C(0xb5523a));addHouse(ch,ix0+11,iz0+36,12,10,6.8,C(0xd8e6e0),C(0x7a4b3a));},
+  '6,2':(ch,r,ix0,ix1,iz0,iz1)=>{
+    addEnterable(ch,{id:'club',name:'NEON KULÜP',icon:{ch:'♫',col:'#ff3fa4'},kind:'ind',x0:ix0+2,x1:ix0+22,z0:iz0+2,z1:iz0+24,H:9,ih:5.2,cleanRoof:true,col:C(0x1a1a2e),side:'W',dc:iz0+13,sign:'NEON',signBg:'#140a24',signFg:'#ff3fa4',awning:0x2b0f3a,frameCol:0xff3fa4,theme:{wall:C(0x3a2a5a),floor:C(0x2a2438),ceil:C(0x1a1424),trim:C(0xb15cff)},props:clubProps});
+    tower(ch,{x0:ix0+25,z0:iz0,x1:ix1,z1:iz1},10,30,STUCCO_C,'stucco');tower(ch,{x0:ix0,z0:iz0+27,x1:ix0+22,z1:iz1},8,20,STUCCO_C,'stucco');},
   '2,4':(ch,r,ix0,ix1,iz0,iz1)=>{
     addEnterable(ch,{id:'gunshop',name:'SİLAHÇI',icon:{ch:'S',col:'#d64545'},kind:'stucco',x0:ix0+1,x1:ix0+16,z0:iz1-18,z1:iz1-1,H:7,col:C(0x8a7f70),side:'W',dc:iz1-9.5,sign:'SİLAHÇI',signBg:'#8e1f1f',awning:0x3a3d42,theme:{wall:C(0xd8cdb8),floor:C(0x9a8c78),ceil:C(0xe8e2d6),trim:C(0x3a3d42)},props:gunProps});
     tower(ch,{x0:ix0+19,z0:iz0,x1:ix1,z1:iz1},7,22,STUCCO_C,'stucco');tower(ch,{x0:ix0,z0:iz0,x1:ix0+16,z1:iz1-21},7,18,STUCCO_C,'stucco');},
@@ -391,6 +348,7 @@ meshFrom(pierGB,MAT.roof,true,true);
 {const wg=new GB(),z0=PIER_Z-3,z1=PIER_Z+3;wg.quad([-437,0.86,z1],[-425,sandY(-425)+0.01,z1],[-425,sandY(-425)+0.01,z0],[-437,0.86,z0],WHITE,[-437/2.2,z1/2.2,-425/2.2,z1/2.2,-425/2.2,z0/2.2,-437/2.2,z0/2.2]);flatQ(wg,-560,z0,-437,z1,0.86,WHITE,2.2);meshFrom(wg,new THREE.MeshLambertMaterial({map:STEX.wood,vertexColors:true}),false,true);}
 const BB_MAT=new THREE.MeshLambertMaterial({map:billboardTex('c'),emissive:0xffffff,emissiveMap:billboardTex('e'),emissiveIntensity:0});
 meshFrom(bbGB,BB_MAT,false,false);meshFrom(bbFrameGB,MAT.roof,true,false);
+for(const p of POOLS){const m=new THREE.Mesh(new THREE.PlaneGeometry(p.x1-p.x0,p.z1-p.z0).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x2fb6d8,roughness:0.08,metalness:0.1,envMap:ENV.tex||null,transparent:true,opacity:0.92}));m.position.set((p.x0+p.x1)/2,p.y,(p.z0+p.z1)/2);scene.add(m);}
 meshFrom(intGB,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,fog:false}),false,false);
 meshFrom(intFloorGB,new THREE.MeshBasicMaterial({vertexColors:true,map:tileTex,fog:false}),false,false);
 {const asph=new THREE.Mesh(new THREE.PlaneGeometry(CITY_MAX-CITY_MIN,CITY_MAX-CITY_MIN),new THREE.MeshLambertMaterial({map:STEX.asphalt}));asph.rotation.x=-Math.PI/2;asph.receiveShadow=true;scene.add(asph);}
@@ -472,7 +430,7 @@ function mergeStatic(entries,mat,cell,o={}){
       const r=Math.pow(1-t,1.25)*nz,yy=t*(0.9+0.12*Math.sin(a*2.0+0.7));pa.setXYZ(i,Math.cos(a)*r,yy,Math.sin(a)*r);
       const g=0.78+t*0.25;col[i*3]=g*(0.95+t*0.1);col[i*3+1]=g;col[i*3+2]=g*(0.85+t*0.2);}
     hg2.setAttribute('color',new THREE.BufferAttribute(col,3));hg2.computeVertexNormals();}
-  const hills=[];for(let i=0;i<110;i++){const a=rand()*Math.PI*2,d=R(470,1200),x=Math.cos(a)*d,z=Math.sin(a)*d;if(x<-380)continue;const far=(d-470)/730;hills.push({x,z,r:R(60,150)*(1+far*0.6),h:R(25,70)*(1+far*1.4)});}
+  const hills=[];for(let i=0;i<110;i++){const a=rand()*Math.PI*2,d=R(470,1200),x=Math.cos(a)*d,z=Math.sin(a)*d;if(x<-380||x>300)continue;const far=(d-470)/730;hills.push({x,z,r:R(60,150)*(1+far*0.6),h:R(25,70)*(1+far*1.4)});}
   hills.push({x:-900,z:-240,r:120,h:55},{x:-1050,z:180,r:170,h:80},{x:-820,z:520,r:90,h:35});
   const hm=new THREE.InstancedMesh(hg2,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true}),hills.length);
   hills.forEach((h,i)=>{tmpQ.setFromEuler(tmpE.set(0,rand()*6,0));tmpS.set(h.r,h.h,h.r*R(0.7,1.2));tmpP.set(h.x,-3,h.z);tmpM.compose(tmpP,tmpQ,tmpS);hm.setMatrixAt(i,tmpM);hm.setColorAt(i,C(pick([0x8d8f5a,0x7e8752,0x9c9064,0x6f7d4c,0xa39a6e,0x857a58])));});
