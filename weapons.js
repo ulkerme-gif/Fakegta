@@ -10,7 +10,7 @@ const WEAPONS={
 };
 const WORDER=['fist','pistol','smg','shotgun','rifle'];
 const W={owned:{fist:true},ammo:{},mag:{},cur:'fist',cool:0,reloadT:0,trigger:false,aimHeld:false,aiming:false,aimYaw:0,target:null,heatCD:0,lastFire:0,punchT:0,gunMesh:null,hudT:0};
-(function(){try{const d=JSON.parse(localStorage.getItem('palmera_weapons')||'null');if(d){Object.assign(W.owned,d.owned||{});Object.assign(W.ammo,d.ammo||{});Object.assign(W.mag,d.mag||{});if(d.cur&&W.owned[d.cur])W.cur=d.cur;}}catch(e){}})();
+(function(){try{const d=JSON.parse(localStorage.getItem('palmera_weapons')||'null');if(d){Object.assign(W.owned,d.owned||{});Object.assign(W.ammo,d.ammo||{});Object.assign(W.mag,d.mag||{});if(WORDER.includes(d.cur)&&W.owned[d.cur])W.cur=d.cur;}}catch(e){}})();
 function saveWeapons(){try{localStorage.setItem('palmera_weapons',JSON.stringify({owned:W.owned,ammo:W.ammo,mag:W.mag,cur:W.cur}));}catch(e){}}
 
 // ---- silah modelleri (kolun ucuna takılır; kol öne kalkınca namlu ileri bakar)

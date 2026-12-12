@@ -2,7 +2,7 @@
 // PALMERA BAY — mağaza menüleri, silahçı, oto galeri, garaj, sahip olunan araçlar
 
 const OWN={cars:[],heli:false,active:null};
-try{const d=JSON.parse(localStorage.getItem('palmera_own')||'null');if(d){OWN.cars=Array.isArray(d.cars)?d.cars:[];OWN.heli=!!d.heli;}}catch(e){}
+try{const d=JSON.parse(localStorage.getItem('palmera_own')||'null');if(d){OWN.cars=Array.isArray(d.cars)?d.cars.filter(o=>o&&typeof o.type==='string'&&Number.isFinite(o.color)):[];OWN.heli=!!d.heli;}}catch(e){}
 function saveOwn(){try{localStorage.setItem('palmera_own',JSON.stringify({cars:OWN.cars,heli:OWN.heli}));}catch(e){}}
 const CAR_NAMES={sedan:'Sedan',taxi:'Taksi',coupe:'Kupe',pickup:'Kamyonet',van:'Minibüs',police:'Polis arabası',sport:'Spor araba',suv:'SUV',hatch:'Hatchback',muscle:'Kas arabası',super:'Süper spor',offroad:'Arazi aracı',bus:'Otobüs',truck:'Kamyon',firetruck:'İtfaiye',ambulance:'Ambulans',bike:'Motosiklet'};
 const DEALER=[{type:'hatch',price:1200},{type:'sedan',price:1500},{type:'bike',price:2500},{type:'pickup',price:2200},{type:'offroad',price:4500},{type:'suv',price:5000},{type:'coupe',price:6500},{type:'muscle',price:9000},{type:'sport',price:12000},{type:'super',price:25000},{type:'heli',price:30000}];
@@ -14,7 +14,7 @@ const hex=c=>'#'+c.toString(16).padStart(6,'0');
 const MENU={refresh:null};
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 function openMenu(title,rows,opts={}){
-  UI.menu=true;MENU.refresh=opts.refresh||null;W.trigger=false;if(document.pointerLockElement)document.exitPointerLock();
+  resetInputs();quietAudio();UI.menu=true;MENU.refresh=opts.refresh||null;W.trigger=false;if(document.pointerLockElement)document.exitPointerLock();
   const m=$('menu');m.innerHTML='';m.classList.remove('hidden');
   const head=el('div','mhead');head.appendChild(el('div','mtitle',title));const money=el('div','mmoney','$'+player.money.toLocaleString('en-US'));head.appendChild(money);
   const x=el('button','mclose','✕');x.addEventListener('click',closeMenu);head.appendChild(x);m.appendChild(head);

@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1a1430">
-<title>PALMERA BAY</title>
-<meta name="claude:search" content="A 3D open-world browser game set in an original sunny coastal city with palm trees, a beach and a pier. Walk around and enter buildings like a store, gun shop, car dealer, garage, your home and a skyscraper with a rooftop helipad. Drive cars, fly helicopters, use weapons, escape police chases, buy and store vehicles, and play story missions from your phone. Low-poly retro look with day and night cycle, minimap and touch controls for tablets.">
+<title>Palmera Bay 2.0 — Açık Dünya</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+<meta name="description" content="A 3D open-world browser game set in an original sunny coastal city with palm trees, a beach and a pier. Walk around and enter buildings like a store, gun shop, car dealer, garage, your home and a skyscraper with a rooftop helipad. Drive cars, fly helicopters, use weapons, escape police chases, buy and store vehicles, and play story missions from your phone. Low-poly retro look with day and night cycle, minimap and touch controls for tablets.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#fff}
@@ -94,6 +96,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
 #sub{position:fixed;left:50%;bottom:16%;transform:translateX(-50%);max-width:78vw;text-align:center;font:600 clamp(15px,2.1vw,21px)/1.35 'Trebuchet MS',Arial,sans-serif;color:#fff;text-shadow:0 2px 4px #000,0 0 10px #000;pointer-events:none;opacity:0;transition:opacity .25s;z-index:6}
 #sub b{color:#ffd35c}
 </style>
+<link rel="stylesheet" href="enhancements.css">
 </head>
 <body>
 <div id="vig"></div>
@@ -101,7 +104,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="hud" class="hidden">
   <div id="mmwrap"><canvas id="mm"></canvas></div>
   <div id="stats">
-    <div id="toprow"><div id="clock" class="pill">17:00</div><button id="phoneBtn" class="hbtn">📱</button><button id="gfx" class="hbtn">⚙</button><button id="mute" class="hbtn">🔊</button></div>
+    <div id="toprow"><div id="clock" class="pill">17:00</div><button id="phoneBtn" class="hbtn">📱</button><button id="gfx" class="hbtn">⚙</button><button id="mute" class="hbtn" title="Ses" aria-label="Ses">🔊</button><button id="pauseBtn" class="hbtn" title="Duraklat" aria-label="Duraklat">Ⅱ</button></div>
     <div id="money">$0</div>
     <div id="hpwrap"><div id="hp"></div></div>
     <div id="arwrap" class="hidden"><div id="ar"></div></div>
@@ -110,6 +113,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
     <div id="carinfo" class="pill hidden"><div id="speed">0 km/sa</div><div id="carhpwrap"><div id="carhp"></div></div></div>
   </div>
   <div id="obj"><span id="objtxt"></span><span id="timer"></span></div>
+  <div id="navhud" class="hidden"><span id="navArrow">↑</span><span><strong id="navName">GPS</strong><small id="navDist">0 m</small></span></div>
   <div id="big"></div>
   <div id="toast"></div>
   <div id="hint"></div>
@@ -134,24 +138,14 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="title">
   <h1>PALMERA BAY</h1>
   <div class="sub">AÇIK DÜNYA · ARABALAR · POLİS · GÖREVLER</div>
-  <button id="play">OYNA</button>
+  <button id="play" disabled>OYNA</button>
+  <div id="bootStatus" role="status">Şehir yükleniyor…</div>
   <div id="controls"></div>
+  <div class="title-features">12 KEŞİF JETONU <span>•</span> GPS <span>•</span> 9 BAŞARIM <span>•</span> YENİ ŞEHİR TURU</div>
 </div>
 
-<script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script defer src="core.js"></script>
-<script defer src="gfx.js"></script>
-<script defer src="furniture.js"></script>
-<script defer src="world.js"></script>
-<script defer src="region.js"></script>
-<script defer src="entities.js"></script>
-<script defer src="game.js"></script>
-<script defer src="weapons.js"></script>
-<script defer src="heli.js"></script>
-<script defer src="garage.js"></script>
-<script defer src="phone.js"></script>
-<script defer src="story.js"></script>
-<script defer src="economy.js"></script>
-<script defer src="main.js"></script>
+<div id="pausePanel" class="hidden" role="dialog" aria-label="Oyun duraklatıldı"><div class="pause-card"><div class="pause-kicker">PALMERA BAY / 2.0</div><h2>Duraklatıldı</h2><p id="pauseStats"></p><button id="resumeBtn" class="pause-primary">DEVAM ET</button><button id="pauseSave">Oyunu kaydet</button><button id="pauseMap">Haritayı aç</button><button id="pauseHome">Ana menüye dön</button><p id="pauseMessage" role="status"></p></div></div>
+<div id="bootError" class="hidden" role="alert"></div>
+<script defer src="boot.js"></script>
 </body>
 </html>

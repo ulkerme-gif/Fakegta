@@ -75,7 +75,6 @@ function updateEconomy(dt){
   if(lastHour!==null&&lastHour<6&&game.time>=6&&game.time<7){const t=dailyIncome();if(t>0){player.money+=t;save();notify(`İşletmelerinden günlük gelir: +$${t.toLocaleString('en-US')}`);showToast('+$'+t.toLocaleString('en-US'));audio.pickup();}}
   lastHour=game.time;
   const c=player.car;if(c&&c.nitroOn){if(Math.random()<0.7)parts.emit('fire',c.x-Math.sin(c.h)*(c.geo.L+0.2),c.y+0.45,c.z-Math.cos(c.h)*(c.geo.L+0.2));}
-  const wantF=c&&c.nitroOn?72:60;if(Math.abs(camera.fov-wantF)>0.2){camera.fov+=(wantF-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();}
   updateJob(dt);
 }
 function villaInteract(){if(BIZ_OWN.villa){setHint('Villa senin! Yatakta uyuyup kaydedebilirsin.',3);return;}
@@ -90,11 +89,11 @@ const JOB={kind:null,stage:null,earn:0,count:0,t:0,noVeh:0};
 const jobMk=new Marker(0xffd23f,'dest');jobMk.show(false);
 let jobPed=null;
 function jobVehicleOK(){const c=player.car;return c&&(JOB.kind==='taxi'?c.type==='taxi':c.type==='ambulance');}
-function startJob(kind){if(story.active||mission.active){notify('Önce şu anki görevi bitir.');return;}
+function startJob(kind){if(JOB.kind)return;if(story.active||mission.active||TOUR.active){notify('Önce şu anki görevi bitir.');return;}
   const c=player.car;if(!c||(kind==='taxi'&&c.type!=='taxi')||(kind==='amb'&&c.type!=='ambulance')){notify(kind==='taxi'?'Önce bir taksiye bin (sarı arabalar).':'Önce bir ambulansa bin. Hastane önünde ya da trafikte bulunur.');return;}
-  JOB.kind=kind;JOB.earn=0;JOB.count=0;JOB.noVeh=0;closePhone();showBig(kind==='taxi'?'TAKSİ İŞİ':'AMBULANS İŞİ','#ffd23f',1.8);if(kind==='amb')c.siren=true;nextFare();}
+  JOB.kind=kind;JOB.earn=0;JOB.count=0;JOB.noVeh=0;closePhone();for(const s of jobSpots)s.m.show(false);showBig(kind==='taxi'?'TAKSİ İŞİ':'AMBULANS İŞİ','#ffd23f',1.8);if(kind==='amb')c.siren=true;nextFare();}
 function stopJob(msg){if(!JOB.kind)return;if(player.car)player.car.siren=false;if(jobPed){scene.remove(jobPed.g);jobPed.dispose();jobPed=null;}jobMk.show(false);setObj('');
-  if(JOB.earn>0)notify(`İş bitti: ${JOB.count} yolcu, toplam $${JOB.earn.toLocaleString('en-US')}`);else if(msg)setHint(msg,2.5);JOB.kind=null;}
+  if(JOB.earn>0)notify(`İş bitti: ${JOB.count} yolcu, toplam $${JOB.earn.toLocaleString('en-US')}`);else if(msg)setHint(msg,2.5);JOB.kind=null;for(const s of jobSpots)s.m.show(s.cd<=0&&!story.active&&!mission.active);}
 function nextFare(){let s=null;for(let k=0;k<10&&!s;k++)s=randomRoadSpot(90,260+k*30,false,true);if(!s){stopJob('Yolcu bulunamadı');return;}
   const sw=sidewalkSide(s);JOB.stage='pickup';JOB.p=sw;JOB.t=JOB.kind==='amb'?75:0;
   if(jobPed){scene.remove(jobPed.g);jobPed.dispose();}jobPed=new Human(randomLook());jobPed.g.position.set(sw.x,groundY(sw.x,sw.z),sw.z);
@@ -108,10 +107,10 @@ function updateJob(dt){
   if(JOB.t>0){JOB.t-=dt;if(JOB.t<=0){stopJob(JOB.kind==='amb'?'Hasta yetiştirilemedi':'Süre doldu');return;}}
   if(JOB.stage==='pickup'){jobMk.set(JOB.p.x,JOB.p.z);jobMk.show(true);setObj(JOB.kind==='taxi'?'Yolcuyu al (sarı işaret)':'Yaralıyı al (sarı işaret)',JOB.t);
     if(Math.hypot(c.x-JOB.p.x,c.z-JOB.p.z)<9&&slow){scene.remove(jobPed.g);jobPed.dispose();jobPed=null;audio.door();
-      if(JOB.kind==='taxi'){let s=null;for(let k=0;k<10&&!s;k++)s=randomRoadSpot(200,520+k*40,false,true);const d=sidewalkSide(s);JOB.dest=d;const dist=Math.hypot(d.x-c.x,d.z-c.z);JOB.t=dist/8.5+25;JOB.pay=Math.round(60+dist*0.45);JOB.stage='drop';notify(FRp(['Yolcu: Acelem var, hızlı ol!','Yolcu: Güzel bir gün, değil mi?','Yolcu: Şu adrese lütfen.','Yolcu: Plajdan geliyorum, yorgunum.']));}
+      if(JOB.kind==='taxi'){let s=null;for(let k=0;k<10&&!s;k++)s=randomRoadSpot(200,520+k*40,false,true);if(!s){stopJob('Uygun hedef bulunamadı. Tekrar dene.');return;}const d=sidewalkSide(s);JOB.dest=d;const dist=Math.hypot(d.x-c.x,d.z-c.z);JOB.t=dist/8.5+25;JOB.pay=Math.round(60+dist*0.45);JOB.stage='drop';notify(FRp(['Yolcu: Acelem var, hızlı ol!','Yolcu: Güzel bir gün, değil mi?','Yolcu: Şu adrese lütfen.','Yolcu: Plajdan geliyorum, yorgunum.']));}
       else{JOB.dest=INT.hospital.door;JOB.t=Math.max(JOB.t,Math.hypot(JOB.dest.x-c.x,JOB.dest.z-c.z)/9+20);JOB.pay=200+JOB.count*50;JOB.stage='drop';notify('Hasta ambulansta! Hastaneye!');}}}
   else if(JOB.stage==='drop'){jobMk.set(JOB.dest.x,JOB.dest.z);jobMk.show(true);setObj(JOB.kind==='taxi'?`Yolcuyu bırak · $${JOB.pay}`:`Hastaneye götür · $${JOB.pay}`,JOB.t);
-    if(Math.hypot(c.x-JOB.dest.x,c.z-JOB.dest.z)<10&&slow){const bonus=Math.round(JOB.t*2);const p=JOB.pay+bonus;player.money+=p;JOB.earn+=p;JOB.count++;save();audio.success();showToast(`+$${p}${bonus>0?' (bahşiş $'+bonus+')':''}`);nextFare();}}
+    if(Math.hypot(c.x-JOB.dest.x,c.z-JOB.dest.z)<10&&slow){const bonus=Math.round(JOB.t*2);const p=JOB.pay+bonus;player.money+=p;JOB.earn+=p;JOB.count++;PLUS.fares++;persistPlus();save();audio.success();showToast(`+$${p}${bonus>0?' (bahşiş $'+bonus+')':''}`);nextFare();}}
 }
 function jobBlips(blip,u){if(!JOB.kind)return;const p=JOB.stage==='pickup'?JOB.p:JOB.dest;if(p)blip(p.x,p.z,'#ffd23f',6*u,true);}
 {const _sb=storyBlips;storyBlips=function(blip,u){_sb(blip,u);jobBlips(blip,u);};}

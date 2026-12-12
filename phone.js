@@ -7,8 +7,8 @@ function notify(text){const n=$('notif');n.textContent='📱 '+text;n.classList.
 
 // ---- telefon arayüzü
 const PH={open:false,screen:'home'};
-function togglePhone(){if(game.state!=='play')return;PH.open?closePhone():openPhone('home');}
-function openPhone(screen){if(UI.menu)closeMenu();PH.open=true;UI.phone=true;W.trigger=false;PH.screen=screen||'home';$('phone').classList.remove('hidden');$('phoneBtn').classList.remove('ring');if(document.pointerLockElement)document.exitPointerLock();renderPhone();}
+function togglePhone(){if(game.state!=='play'||UI.pause)return;PH.open?closePhone():openPhone('home');}
+function openPhone(screen){if(game.state!=='play'||UI.pause)return;resetInputs();if(UI.menu)closeMenu();quietAudio();PH.open=true;UI.phone=true;W.trigger=false;PH.screen=screen||'home';$('phone').classList.remove('hidden');$('phoneBtn').classList.remove('ring');if(document.pointerLockElement)document.exitPointerLock();renderPhone();}
 function closePhone(){PH.open=false;UI.phone=false;$('phone').classList.add('hidden');}
 const APPS=[['missions','🎯','Görevler'],['cars','🚗','Araçlarım'],['map','🗺️','Harita'],['save','💾','Kaydet'],['settings','⚙️','Ayarlar'],['help','❓','Yardım']];
 function phBtn(txt,cls,fn){const b=el('button',cls||'pbtn',txt);b.addEventListener('click',fn);return b;}
@@ -16,7 +16,7 @@ function renderPhone(){
   const body=$('phBody');body.innerHTML='';const back=()=>{PH.screen='home';renderPhone();};
   $('phTitle').textContent={home:'Palmera',missions:'Görevler',cars:'Araçlarım',map:'Harita',settings:'Ayarlar',help:'Yardım'}[PH.screen]||'Palmera';
   if(PH.screen==='home'){const g=el('div','pgrid');for(const [id,ic,name] of APPS){const b=el('button','papp');b.appendChild(el('div','pic',ic));b.appendChild(el('div','pname',name));
-      b.addEventListener('click',()=>{if(id==='save'){saveAll();notify('Oyun kaydedildi');return;}PH.screen=id;renderPhone();});g.appendChild(b);}
+      b.addEventListener('click',()=>{if(id==='save'){saveAll();notify(saveCheckpoint()?'Oyun kaydedildi':'İlerleme kaydedildi (konum güvenli değil)');return;}PH.screen=id;renderPhone();});g.appendChild(b);}
     body.appendChild(g);body.appendChild(el('div','pnote','$'+player.money.toLocaleString('en-US')+' · '+WEAPONS[W.cur].name));return;}
   if(PH.screen==='missions'){
     const card=el('div','pcard');card.appendChild(el('div','pfrom','Deniz'));
@@ -30,12 +30,12 @@ function renderPhone(){
     OWN.cars.forEach((o,i)=>{const r=el('div','prow');const d=el('span','dot');d.style.background=hex(o.color);r.appendChild(d);r.appendChild(el('span','pname2',CAR_NAMES[o.type]||o.type));r.appendChild(phBtn('Çağır','pbtn sm',()=>{callCar(i);closePhone();}));body.appendChild(r);});
     if(OWN.heli){const r=el('div','prow');r.appendChild(el('span','pname2','🚁 Helikopter — sahildeki heli pisti'));body.appendChild(r);}
     body.appendChild(phBtn('‹ Geri','pbtn',back));return;}
-  if(PH.screen==='map'){const c=el('canvas','pmap');c.width=540;c.height=520;body.appendChild(c);drawPhoneMap(c);
+  if(PH.screen==='map'){const c=el('canvas','pmap');c.width=540;c.height=520;body.appendChild(c);drawPhoneMap(c);setupMapNavigation(c,body);
     const lg=el('div','pnote','Beyaz ok: sen · Pembe: görev · Sarı: ek işler · Harfler: binalar');body.appendChild(lg);body.appendChild(phBtn('‹ Geri','pbtn',back));return;}
   if(PH.screen==='settings'){body.appendChild(el('div','ptext','Grafik kalitesi'));const row=el('div','prow2');
     QUALITY.forEach((q,i)=>row.appendChild(phBtn(q.name,'pbtn sm'+(i===qLevel?' go':''),()=>{qLevel=i;autoQ=false;try{localStorage.setItem('palmera_q',String(i));}catch(e){}applyQuality();renderPhone();})));body.appendChild(row);
-    body.appendChild(phBtn(audio.on?'Ses: açık':'Ses: kapalı','pbtn',()=>{audio.on=!audio.on;$('mute').textContent=audio.on?'🔊':'🔇';renderPhone();}));
-    body.appendChild(phBtn('Kaydı sıfırla','pbtn red',()=>{if(!body._confirm){body._confirm=true;notify('Emin misin? Tekrar bas');return;}try{for(const k of ['palmera_money','palmera_outfit','palmera_weapons','palmera_own','palmera_story','palmera_story2','palmera_q','palmera_biz','palmera_look'])localStorage.removeItem(k);}catch(e){}location.reload();}));
+    body.appendChild(phBtn(audio.on?'Ses: açık':'Ses: kapalı','pbtn',()=>{toggleSound();renderPhone();}));body.appendChild(phBtn('Otomatik grafik kalitesi','pbtn',()=>{autoQ=true;try{localStorage.removeItem('palmera_q');}catch(e){}notify('Otomatik grafik açık');renderPhone();}));
+    addWeatherSettings(body);body.appendChild(phBtn('Kaydı sıfırla','pbtn red',()=>{if(!body._confirm){body._confirm=true;notify('Emin misin? Tekrar bas');return;}try{for(const k of ['palmera_money','palmera_outfit','palmera_weapons','palmera_own','palmera_story','palmera_story2','palmera_q','palmera_biz','palmera_look','palmera_plus_v2','palmera_checkpoint_v2','palmera_audio','palmera_weather'])localStorage.removeItem(k);}catch(e){}location.reload();}));
     body.appendChild(phBtn('‹ Geri','pbtn',back));return;}
   if(PH.screen==='help'){body.appendChild(el('div','ptext',isTouch
     ?'Sol: joystick · Sağ: kaydır = kamera · ATEŞ: nişan alıp ateş et (en yakın hedefe kilitlenir) · Silah adı: silah değiştir · BİN/KULLAN: araç, helikopter, mağaza · Helikopter: YÜKSEL / ALÇAL · Nitrolu arabada: NİTRO'
@@ -53,20 +53,21 @@ function drawPhoneMap(c){
   for(const s of jobSpots)if(s.cd<=0)dot(s.p.x,s.p.z,'#ffc23a',5);
   dot(HELIPORT.x,HELIPORT.z,'#5cb8ff',7,'H');
   const st=storyTarget();if(st)dot(st.x,st.z,'#ff4fa3',8);
+  drawNavOnPhone(g,P,dot);
   const [px,py]=P(player.x,player.z),hh=player.heli?player.heli.h:player.car?player.car.h:player.h;
   g.save();g.translate(px,py);g.rotate(-hh+Math.PI);g.beginPath();g.moveTo(0,-11);g.lineTo(7,8);g.lineTo(0,4);g.lineTo(-7,8);g.closePath();g.fillStyle='#fff';g.fill();g.strokeStyle='#111';g.lineWidth=2;g.stroke();g.restore();
 }
 function saveAll(){save();saveWeapons();saveOwn();try{localStorage.setItem('palmera_story2',String(storyIdx));}catch(e){}}
 
 // ---- hikâye görevleri
-let storyIdx=0;try{storyIdx=parseInt(localStorage.getItem('palmera_story2')||'0',10)||0;}catch(e){}
+let storyIdx=0;try{storyIdx=Math.max(0,parseInt(localStorage.getItem('palmera_story2')||'0',10)||0);}catch(e){}
 const story={active:null};
 const near=(p,r)=>Math.hypot(player.x-p.x,player.z-p.z)<r;
 const slowCar=()=>player.car&&Math.abs(player.car.speed)<7;
 // SP, RINGS, STORY_DEFS: story.js içinde
 function stepText(s){const st=s.def.steps[s.step];return typeof st.txt==='function'?st.txt(s):st.txt;}
 function startStory(){
-  if(story.active||storyIdx>=STORY_DEFS.length)return;const def=STORY_DEFS[storyIdx];
+  if(story.active||storyIdx>=STORY_DEFS.length||mission.active||JOB.kind||TOUR.active){notify('Önce mevcut görevi bitir.');return;}const def=STORY_DEFS[storyIdx];
   story.active={def,step:0,t:0,stepT:0,timeLeft:0};closePhone();for(const s of jobSpots)s.m.show(false);
   showBig(def.title.toUpperCase(),'#ff7eb6',2);audio.beep();enterStoryStep();
 }
