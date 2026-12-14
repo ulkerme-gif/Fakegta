@@ -21,6 +21,10 @@ Yerel deneme (isteğe bağlı): depo dizininde `python3 -m http.server 8000` kom
 - Duraklatma ekranı, menüler açıkken simülasyonu dondurma, 25 saniyelik otomatik kayıt, güvenli konumdan devam etme, ses tercihini saklama.
 - Mobil ekranlara uyarlanmış HUD, grafik ayarları, daha seyrek minimap güncellemesi ve görev çakışmalarının önlenmesi.
 
+- Yeni oyun: başlık ekranındaki **YENİ OYUN** düğmesi (kayıt varsa görünür), duraklatma menüsü veya Telefon → Ayarlar. Onay penceresinden sonra para, araçlar, silahlar, görevler, işletmeler, kıyafetler, jetonlar ve başarımlar silinir; grafik, ses ve hava ayarları korunur.
+- Hikâyenin ikinci bölümü "Doruk'un Gölgesi": 10 yeni görev (toplam 20). Kulüp pususu, Kartal Dağı yarışı, havaalanında kargo, karakoldan dosya, iskele pususu, zırhlı araç, gece helikopter uçuşu, otoyolda konvoy, hain komiser ve zirvede son hesaplaşma. Son görevin ödülü kendi helikopterin.
+- Helikopterler artık doğu bölgesinin tamamında (dağ ve havaalanı dahil) uçabiliyor.
+
 ## Kontroller
 
 WASD / ok tuşları: hareket veya sürüş; fare: kamera; F/E: etkileşim; Shift: koş/nitro; Space: zıplama/el freni; T: telefon; M: harita; P: duraklat; V: kamerayı sıfırla; Q/1–5: silah; R: şarjör; H: korna. Mobilde ekran kontrollerini kullanın.

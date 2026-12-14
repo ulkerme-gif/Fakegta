@@ -52,7 +52,7 @@ function heliPhysics(hc,dt){
   if(lift&&occ){hc.vy+=(c.v*9-hc.vy)*Math.min(1,dt*2.5);}else if(lift&&!occ){hc.vy+=(-3-hc.vy)*Math.min(1,dt);}else hc.vy-=12*dt;
   hc.x+=hc.vx*dt;hc.y+=hc.vy*dt;hc.z+=hc.vz*dt;
   if(hc.y>260){hc.y=260;hc.vy=Math.min(hc.vy,0);}
-  hc.x=clamp(hc.x,-1000,700);hc.z=clamp(hc.z,-700,700);
+  hc.x=clamp(hc.x,-1000,EXMAX+150);hc.z=clamp(hc.z,EZMIN-150,EZMAX+150);
   TP.x=hc.x;TP.z=hc.z;const sx=TP.x,sz=TP.z;
   if(pushOut(TP,2.7,hc.y+0.3)){hc.x+=TP.x-sx;hc.z+=TP.z-sz;const l=Math.hypot(PO.nx,PO.nz)||1,nx=PO.nx/l,nz=PO.nz/l,vn=hc.vx*nx+hc.vz*nz;
     if(vn<0){hc.vx-=1.4*vn*nx;hc.vz-=1.4*vn*nz;if(-vn>9){hc.health-=(-vn-9)*5;audio.impact(1);parts.emit('spark',hc.x-nx*2.5,hc.y+1.5,hc.z-nz*2.5,8);cam.shake=Math.max(cam.shake,0.3);}}}

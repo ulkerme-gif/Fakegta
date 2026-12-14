@@ -35,7 +35,7 @@ function renderPhone(){
   if(PH.screen==='settings'){body.appendChild(el('div','ptext','Grafik kalitesi'));const row=el('div','prow2');
     QUALITY.forEach((q,i)=>row.appendChild(phBtn(q.name,'pbtn sm'+(i===qLevel?' go':''),()=>{qLevel=i;autoQ=false;try{localStorage.setItem('palmera_q',String(i));}catch(e){}applyQuality();renderPhone();})));body.appendChild(row);
     body.appendChild(phBtn(audio.on?'Ses: açık':'Ses: kapalı','pbtn',()=>{toggleSound();renderPhone();}));body.appendChild(phBtn('Otomatik grafik kalitesi','pbtn',()=>{autoQ=true;try{localStorage.removeItem('palmera_q');}catch(e){}notify('Otomatik grafik açık');renderPhone();}));
-    addWeatherSettings(body);body.appendChild(phBtn('Kaydı sıfırla','pbtn red',()=>{if(!body._confirm){body._confirm=true;notify('Emin misin? Tekrar bas');return;}try{for(const k of ['palmera_money','palmera_outfit','palmera_weapons','palmera_own','palmera_story','palmera_story2','palmera_q','palmera_biz','palmera_look','palmera_plus_v2','palmera_checkpoint_v2','palmera_audio','palmera_weather'])localStorage.removeItem(k);}catch(e){}location.reload();}));
+    addWeatherSettings(body);body.appendChild(phBtn('Yeni oyun (kaydı sil)','pbtn red',()=>{closePhone();askNewGame();}));
     body.appendChild(phBtn('‹ Geri','pbtn',back));return;}
   if(PH.screen==='help'){body.appendChild(el('div','ptext',isTouch
     ?'Sol: joystick · Sağ: kaydır = kamera · ATEŞ: nişan alıp ateş et (en yakın hedefe kilitlenir) · Silah adı: silah değiştir · BİN/KULLAN: araç, helikopter, mağaza · Helikopter: YÜKSEL / ALÇAL · Nitrolu arabada: NİTRO'
