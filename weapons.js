@@ -166,7 +166,7 @@ function policeCarShoot(c,dt,d){
 const GANG_COLORS=()=>({skin:mpick(SKIN),shirt:0x1b1b1b,pants:0x2a2a2a,shoes:0x111111,hair:0x111111,cap:0xb3191f});
 function spawnHostile(x,z,k){
   const p=new Ped(GANG_COLORS(),'T',{tint:0xe8a0a0});p.x=x;p.z=z;p.y=groundY(x,z);p.homeX=x;p.homeZ=z;p.hostile=true;p.state='hostile';p.health=60;p.keep=true;p.speed=3.5;
-  const [bi,bj]=blockAt(x,z);p.rect=perimRect(bi,bj);giveGun(p,k||'pistol');peds.push(p);return p;
+  pedSnap(p);giveGun(p,k||'pistol');peds.push(p);return p;
 }
 function npcHostile(p,dt){
   if(npcShootAt(p,dt,36)){pushOut(p,0.4);return;}
@@ -176,7 +176,7 @@ function npcHostile(p,dt){
 }
 
 // ---- yerdeki silahlar
-const WPICK=[{k:'pistol',p:sidewalkPoint(1,3,'S',0.35),ammo:36},{k:'smg',p:sidewalkPoint(6,2,'N',0.6),ammo:90},{k:'shotgun',p:{x:-420,z:-210},ammo:24},{k:'rifle',p:sidewalkPoint(8,0,'S',0.5),ammo:60}];
+const WPICK=[{k:'pistol',p:sidewalkA(1020,230),ammo:36},{k:'smg',p:sidewalkA(705,180),ammo:90},{k:'shotgun',p:sidewalkA(1100,600),ammo:24},{k:'rifle',p:sidewalkA(262,420),ammo:60}];
 for(const w of WPICK){w.mesh=new THREE.Mesh(gunGeo(w.k),GUN_MAT);w.mesh.rotation.z=Math.PI/2;const ring=new THREE.Mesh(new THREE.RingGeometry(0.55,0.75,24),new THREE.MeshBasicMaterial({color:0x7dffa8,transparent:true,opacity:0.7,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;
   w.g=new THREE.Group();w.g.add(w.mesh,ring);ring.position.y=-0.85;w.mesh.position.set(0,0,0);w.g.position.set(w.p.x,groundY(w.p.x,w.p.z)+0.9,w.p.z);scene.add(w.g);w.t=0;w.active=true;}
 function updateWeaponPickups(dt){

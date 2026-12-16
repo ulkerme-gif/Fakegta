@@ -105,7 +105,7 @@ function grenadeBoom(x,y,z,power=1){
   for(const hc of helis){const d=Math.hypot(hc.x-x,hc.z-z,(hc.y-y)*0.5);if(d<R)hc.health-=100*power*(1-d/R);}
   if(typeof planesHitBy==='function')planesHitBy(x,y,z,R,120*power);
   game.panicT=10;game.panicX=x;game.panicZ=z;
-  if(x<XMAX&&x>XMIN&&game.state==='play')addHeat(2);
+  if(SDF.at(x,z)<0&&game.state==='play')addHeat(2);
 }
 function updateGrenades(dt){
   for(let i=NADES.length-1;i>=0;i--){const n=NADES[i];n.t-=dt;

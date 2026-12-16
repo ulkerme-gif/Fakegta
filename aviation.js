@@ -12,8 +12,8 @@ const PLANE_SHOP=[
 ];
 const OWNP=(()=>{try{const d=JSON.parse(localStorage.getItem('palmerav_planes')||'[]');return Array.isArray(d)?d.filter(s=>typeof s==='string'):[];}catch(e){return [];}})();
 function saveOwnPlanes(){try{localStorage.setItem('palmerav_planes',JSON.stringify(OWNP));}catch(e){}}
-const RWY_START={x:RWY.x0+40,z:(RWY.z0+RWY.z1)/2,h:Math.PI/2};
-const HANGAR_PT={x:860,z:388};
+const RWY_START=SITES.rwyStart;
+const HANGAR_PT=SITES.hangarPt;
 function planeDef(id){
   const d=JSON.parse(JSON.stringify(GS.getAircraft(id)));const k=PLANE_TWEAK[id];
   if(k){d.mass*=k;d.inertia=d.inertia.map(v=>v*k);if(d.fuel)d.fuel.cap*=k;}
@@ -97,11 +97,11 @@ Plane.AX={x:new THREE.Vector3(1,0,0),z:new THREE.Vector3(0,1,0),y:new THREE.Vect
 
 function spawnPlane(id,x,z,h,role){const p=new Plane(id);p.placeGround(x,z,h);p.role=role||'parked';PLANES.push(p);return p;}
 // ---- park hâlindeki uçaklar: apronda yolcu uçağı, askerî bölümde jetler (çalınırsa polis!)
-const PARKED_SPOTS=[{id:'b777',x:720,z:490,h:Math.PI/2,role:'parked'},{id:'f16',x:1140,z:492,h:-Math.PI/2,role:'military'},{id:'f15',x:1180,z:492,h:-Math.PI/2,role:'military'}];
+const PARKED_SPOTS=SITES.parked;
 let parkedInit=false,parkedT=0;
 function updateParkedPlanes(dt){
   parkedT-=dt;if(parkedT>0)return;parkedT=2;
-  const near=Math.hypot(player.x-950,player.z-420)<900;
+  const near=Math.hypot(player.x-SITES.airCenter.x,player.z-SITES.airCenter.z)<900;
   if(near&&!parkedInit){parkedInit=true;for(const s of PARKED_SPOTS){if(!PLANES.some(p=>p.spot===s)){const p=spawnPlane(s.id,s.x,s.z,s.h,s.role);p.spot=s;}}}
 }
 
@@ -141,10 +141,10 @@ function chuteControl(dt,mx,my){
   chuteMesh.visible=c.open;
   if(c.open){player.h-=mx*1.2*dt;const sp=7+my*3;player.vx+=(Math.sin(player.h)*sp-player.vx)*Math.min(1,dt*1.5);player.vz+=(Math.cos(player.h)*sp-player.vz)*Math.min(1,dt*1.5);player.vy+=(-5-player.vy)*Math.min(1,dt*2);}
   else{player.vy-=12*dt;}
-  player.x+=player.vx*dt;player.y+=player.vy*dt;player.z+=player.vz*dt;clampBounds(player);
+  player.x+=player.vx*dt;player.y+=player.vy*dt;player.z+=player.vz*dt;clampBounds(player,player.y-groundY(player.x,player.z)>2);
   const g=player.hm.g;g.position.set(player.x,player.y,player.z);g.rotation.set(0,player.h,0);chuteMesh.position.set(player.x,player.y,player.z);chuteMesh.rotation.y=player.h;
   if(player.hm.isGLB){player.hm.onGround=false;player.hm.idle(dt);}
-  const top=player.x<SHORE&&!onPier(player.x,player.z)?-0.4:surfaceY(player.x,player.z,player.y+0.5);
+  const top=isWater(player.x,player.z)?WATER_Y+0.05:surfaceY(player.x,player.z,player.y+0.5);
   if(player.y<=top){player.y=top;const hard=!c.open&&player.vy<-14;player.chute=null;chuteMesh.visible=false;player.state='foot';player.vy=0;player.onGround=true;if(player.hm.isGLB)player.hm.onGround=true;
     if(top>0.5){const rf=roofRectAt(player.x,player.z,top);if(rf){player.level='roof';player.levelY=top;player.levelRect=rf;}}
     if(hard)damagePlayer(100);else setHint('Yere indin',2);}
@@ -189,7 +189,7 @@ function planesHitBy(x,y,z,R,dmg){for(const p of PLANES){if(p.burnt)continue;con
 // ---- fizik adımı, çarpışma, patlama
 const _cp=new THREE.Vector3();
 function planeGround(p){
-  const x=p.x,z=p.z;if(x<SHORE&&!onPier(x,z))return -0.45;
+  const x=p.x,z=p.z;if(isWater(x,z))return WATER_Y;
   const top=surfaceY(x,z,p.y-p.def.cgHeight*0.5);return top;
 }
 function planeCrash(p,why){
@@ -213,7 +213,7 @@ function stepPlane(p,dt){
   p.sync(dt);
   // binalar ve harita sınırı
   if(!fm.crashed){const c=p.def.contacts||[];for(let i=0;i<c.length;i++){p.bodyPoint(c[i].pos,_cp);if(pointInBuilding(_cp.x,_cp.y,_cp.z)){planeCrash(p,'BİNAYA ÇARPTIN');return;}}
-    if(p.x<SHORE-30&&fm.agl<1.5&&p.speed>5){planeCrash(p,'DENİZE DÜŞTÜN');return;}
+    if(SDF.at(p.x,p.z)>30&&fm.agl<1.5&&p.speed>5){planeCrash(p,'DENİZE DÜŞTÜN');return;}
     if(Math.abs(p.x)>AV.bound||Math.abs(p.z)>AV.bound){const flip=GS.Q.axisAngle([0,0,1],Math.PI);fm.q=GS.Q.normalize(GS.Q.mul(flip,fm.q));fm.vel=[-fm.vel[0],-fm.vel[1],fm.vel[2]];if(player.plane===p)setHint('Hava sahası sınırı — geri dönüyorsun',3);}}
   if(fm.crashed||p.health<=0)planeCrash(p,fm.crashReason?('KAZA: '+fm.crashReason):'UÇAĞIN VURULDU');
   if(p.health<35&&Math.random()<0.25)parts.emit('smoke',p.x,p.y,p.z);

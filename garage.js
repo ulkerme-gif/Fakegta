@@ -66,7 +66,7 @@ function spawnOwnedCar(i,spot){
 function callCar(i){
   let s=null;for(let k=0;k<6&&!s;k++)s=randomRoadSpot(18,60+k*20,false,true);
   if(!s){setHint('Yakında park yeri bulunamadı',2);return;}
-  const c=spawnOwnedCar(i,{x:s.x,z:s.z,h:headingFor(s.axis,s.sign)});notify(CAR_NAMES[OWN.cars[i].type]+' yakınına park edildi.');setMark(c,15);
+  const c=spawnOwnedCar(i,{x:s.x,z:s.z,h:s.h});notify(CAR_NAMES[OWN.cars[i].type]+' yakınına park edildi.');setMark(c,15);
 }
 function storeCar(){
   const c=player.car;if(!c)return;if(Math.abs(c.speed)>1.5){setHint('Önce tamamen dur',1.5);return;}

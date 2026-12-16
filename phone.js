@@ -28,9 +28,9 @@ function renderPhone(){
   if(PH.screen==='cars'){
     if(!OWN.cars.length&&!OWN.heli)body.appendChild(el('div','ptext','Henüz araban yok. Oto Galeri’den satın al ya da bir arabayı evinin yanındaki garaja sür.'));
     OWN.cars.forEach((o,i)=>{const r=el('div','prow');const d=el('span','dot');d.style.background=hex(o.color);r.appendChild(d);r.appendChild(el('span','pname2',CAR_NAMES[o.type]||o.type));r.appendChild(phBtn('Çağır','pbtn sm',()=>{callCar(i);closePhone();}));body.appendChild(r);});
-    if(OWN.heli){const r=el('div','prow');r.appendChild(el('span','pname2','🚁 Helikopter — sahildeki heli pisti'));body.appendChild(r);}
+    if(OWN.heli){const r=el('div','prow');r.appendChild(el('span','pname2','🚁 Helikopter — plajdaki heli pisti'));body.appendChild(r);}
     body.appendChild(phBtn('‹ Geri','pbtn',back));return;}
-  if(PH.screen==='map'){const c=el('canvas','pmap');c.width=540;c.height=520;body.appendChild(c);drawPhoneMap(c);setupMapNavigation(c,body);
+  if(PH.screen==='map'){const c=el('canvas','pmap');c.width=540;c.height=399;body.appendChild(c);drawPhoneMap(c);setupMapNavigation(c,body);
     const lg=el('div','pnote','Beyaz ok: sen · Pembe: görev · Sarı: ek işler · Harfler: binalar');body.appendChild(lg);body.appendChild(phBtn('‹ Geri','pbtn',back));return;}
   if(PH.screen==='settings'){body.appendChild(el('div','ptext','Grafik kalitesi'));const row=el('div','prow2');
     QUALITY.forEach((q,i)=>row.appendChild(phBtn(q.name,'pbtn sm'+(i===qLevel?' go':''),()=>{qLevel=i;autoQ=false;try{localStorage.setItem('palmera_q',String(i));}catch(e){}applyQuality();renderPhone();})));body.appendChild(row);
@@ -40,15 +40,16 @@ function renderPhone(){
   if(PH.screen==='help'){body.appendChild(el('div','ptext',isTouch
     ?'Sol: joystick · Sağ: kaydır = kamera · ATEŞ: nişan alıp ateş et (en yakın hedefe kilitlenir) · Silah adı: silah değiştir, uzun bas: silah çarkı · 🔭: dürbün · 👁: birinci şahıs · ⚡: özel yetenek · üstteki karakter düğmesi: karakter değiştir · BİN/KULLAN: araç, uçak, helikopter, mağaza · Uçakta: joystick burun/yatış, GAZ+/GAZ−, TEKER, havada İN = paraşüt · Stadyumda: ZIPLA ve NİTRO'
     :'WASD: hareket · Fare: kamera · Sol tık: ateş · Sağ tık: nişan / dürbün · Tab (basılı tut): silah çarkı · Q / tekerlek / 1-0: silah · R: şarjör · V: birinci şahıs · K: karakter · B: özel yetenek · F: bin / in / kullan · Shift: koş · Boşluk: zıpla, el freni, yüksel · H: korna · N veya Shift (arabada): nitro · T: telefon · Uçakta: W/S burun, A/D yatış, Z/X istikamet, Shift/C gaz, G teker, Boşluk fren, V kokpit, F in ya da paraşüt'));
-    body.appendChild(el('div','ptext','PALMERA V: Havaalanı hangarında 10 gerçek uçak (F-16, F-22, Su-57, A380…) satın al ya da kirala. Askerî jetleri çalarsan 4 yıldız! Şehrin doğusundaki Roket Stadyumu’nda arabanla 1v1 futbol oyna. Hileler uygulamasında gizli kodlar var.'));
-    body.appendChild(el('div','ptext','İpuçları: Kıyı Modifiye’ye arabayla girersen boya, motor, nitro ve neon yaptırabilirsin. Emlak uygulamasından işletme al, her sabah para kazan. İşler uygulamasından taksi ve ambulans işi yap. Kıyı Burger ve Market canını doldurur. Şehrin doğusunda otoyol, çiftlik, havaalanı ve Kartal Dağı var. Garaja sürdüğün araba senin olur.'));
+    body.appendChild(el('div','ptext','PALMERA VI: Metro Vice adalarında geçer. Havalimanı hangarında 10 gerçek uçak (F-16, F-22, Su-57, A380…) satın al ya da kirala. Askerî jetleri çalarsan 4 yıldız! Westwood’daki Roket Stadyumu’nda arabanla 1v1 futbol oyna. Hileler uygulamasında gizli kodlar var.'));
+    body.appendChild(el('div','ptext','İpuçları: Kıyı Modifiye’ye arabayla girersen boya, motor, nitro ve neon yaptırabilirsin. Emlak uygulamasından işletme al, her sabah para kazan. İşler uygulamasından taksi ve ambulans işi yap. Kıyı Burger ve Market canını doldurur. Doğu kıyısında Vice Beach ve Ocean Drive, kuzeyde Kuzey Tepeleri ve Fener Tepesi, güneybatıda havalimanı, güneyde Blackrock Cezaevi var. Garaja sürdüğün araba senin olur.'));
     body.appendChild(phBtn('‹ Geri','pbtn',back));return;}
 }
+const ATLAS_IMG=new Image();ATLAS_IMG.src='assets/metrovice.webp';ATLAS_IMG.onload=()=>{if(PH.screen==='map'&&UI.phone)renderPhone();};
 function drawPhoneMap(c){
-  if(!mmStatic)return;const g=c.getContext('2d'),X0=-600,WS=2120,k=c.width/WS,ZS=c.height/k,Z0=-ZS/2,kz=k;
-  g.fillStyle='#1d4c69';g.fillRect(0,0,c.width,c.height);
-  g.drawImage(mmStatic,(X0-MM_X0)*mmK,(Z0-MM_Z0)*mmK,WS*mmK,ZS*mmK,0,0,c.width,c.height);
-  const P=(x,z)=>[(x-X0)*k,(z-Z0)*kz];
+  const g=c.getContext('2d'),k=c.width/1280;
+  g.fillStyle='#1d5a78';g.fillRect(0,0,c.width,c.height);
+  if(ATLAS_IMG.complete&&ATLAS_IMG.naturalWidth)g.drawImage(ATLAS_IMG,0,0,1280*k,945*k);else if(mmStatic)g.drawImage(mmStatic,(MAPB.x0-MM_X0)*mmK,(MAPB.z0-MM_Z0)*mmK,1920*mmK,1417*mmK,0,0,c.width,c.height);
+  const P=(x,z)=>{const a=W2A(x,z);return[a.u*k,a.v*k];};
   const dot=(x,z,col,r,txt)=>{const [sx,sy]=P(x,z);g.beginPath();g.arc(sx,sy,r,0,Math.PI*2);g.fillStyle=col;g.fill();g.lineWidth=2;g.strokeStyle='rgba(0,0,0,.7)';g.stroke();if(txt){g.fillStyle=col==='#ffffff'?'#222':'#fff';g.font='bold 11px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,sx,sy+0.5);}};
   for(const it of interiors)if(it.icon)dot(it.door.x,it.door.z,it.icon.col,8,it.icon.ch);
   for(const s of jobSpots)if(s.cd<=0)dot(s.p.x,s.p.z,'#ffc23a',5);

@@ -52,11 +52,11 @@ function heliPhysics(hc,dt){
   if(lift&&occ){hc.vy+=(c.v*9-hc.vy)*Math.min(1,dt*2.5);}else if(lift&&!occ){hc.vy+=(-3-hc.vy)*Math.min(1,dt);}else hc.vy-=12*dt;
   hc.x+=hc.vx*dt;hc.y+=hc.vy*dt;hc.z+=hc.vz*dt;
   if(hc.y>260){hc.y=260;hc.vy=Math.min(hc.vy,0);}
-  hc.x=clamp(hc.x,-1000,EXMAX+150);hc.z=clamp(hc.z,EZMIN-150,EZMAX+150);
+  hc.x=clamp(hc.x,MAPB.x0-500,MAPB.x1+500);hc.z=clamp(hc.z,MAPB.z0-500,MAPB.z1+500);
   TP.x=hc.x;TP.z=hc.z;const sx=TP.x,sz=TP.z;
   if(pushOut(TP,2.7,hc.y+0.3)){hc.x+=TP.x-sx;hc.z+=TP.z-sz;const l=Math.hypot(PO.nx,PO.nz)||1,nx=PO.nx/l,nz=PO.nz/l,vn=hc.vx*nx+hc.vz*nz;
     if(vn<0){hc.vx-=1.4*vn*nx;hc.vz-=1.4*vn*nz;if(-vn>9){hc.health-=(-vn-9)*5;audio.impact(1);parts.emit('spark',hc.x-nx*2.5,hc.y+1.5,hc.z-nz*2.5,8);cam.shake=Math.max(cam.shake,0.3);}}}
-  const water=hc.x<SHORE&&!onPier(hc.x,hc.z),top=water?-0.45:surfaceY(hc.x,hc.z,hc.y+0.6);
+  const water=isWater(hc.x,hc.z),top=water?WATER_Y:surfaceY(hc.x,hc.z,hc.y+0.6);
   if(hc.y<=top){const imp=-hc.vy,hs=Math.hypot(hc.vx,hc.vz);hc.y=top;if(hc.vy<0)hc.vy=0;
     if(!hc.onGround&&(imp>9||hs>16)){hc.health-=Math.max(imp-7,hs-14)*6;audio.impact(1);cam.shake=Math.max(cam.shake,0.4);}
     hc.onGround=true;const fk=Math.exp(-5*dt);hc.vx*=fk;hc.vz*=fk;
@@ -103,7 +103,7 @@ function updateHelis(dt){
 }
 function heliHomes(){
   const list=[];const pl=INT.plaza;if(pl&&pl.helipad)list.push({id:'plaza',x:pl.helipad.x,y:pl.helipad.y,z:pl.helipad.z,h:Math.PI/2,color:0xf2f2f2});
-  list.push({id:'heliport',x:HELIPORT.x,y:sandY(HELIPORT.x),z:HELIPORT.z,h:0,color:0xd2601e,cond:()=>OWN.heli});
+  list.push({id:'heliport',x:HELIPORT.x,y:HELIPORT.y,z:HELIPORT.z,h:0,color:0xd2601e,cond:()=>OWN.heli});
   return list;
 }
 const heliSnd={ready:false};

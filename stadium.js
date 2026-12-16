@@ -3,7 +3,7 @@
 const STADIUM=(()=>{
   const S={active:false,score:[0,0],t:0,goalT:0,ball:null,bot:null,car:null,saved:null,gate:null,boostPads:[],kick:0,
     x0:STAD.x-STAD.hx,x1:STAD.x+STAD.hx,z0:STAD.z-STAD.hz,z1:STAD.z+STAD.hz,gw:9,gh:7,gd:7,y:0,R:2.1};
-  S.y=groundY(STAD.x,STAD.z);
+  S.y=0.02;addFloor(S.x0-1.2,S.z0-1.2,S.x1+1.2,S.z1+1.2,0.02);
   const y=S.y,W=4.5,H=6.5,gb=new GB(),gbG=new GB(),gbB=new GB(),gbO=new GB();
   const wall=(x0,z0,x1,z1,col)=>{gb.box(x0,y,z0,x1,y+H,z1,C(col));boxCol(x0,z0,x1,z1,y+H);};
   const gz0=STAD.z-S.gw,gz1=STAD.z+S.gw;
@@ -18,14 +18,14 @@ const STADIUM=(()=>{
   goalBox(S.x0,S.x0-S.gd,gbB,0x2e7dff);goalBox(S.x1,S.x1+S.gd,gbO,0xff7a1a);
   // tribünler
   const seat=[0xd7dde8,0x2e7dff,0xff7a1a,0xb9c2d2];
-  for(let k=0;k<5;k++){const o=2+k*2.6,h=H*0.4+k*1.6,c=C(seat[k%4]);
-    gb.box(S.x0-1.2-o-2.6,y,S.z0-14,S.x0-1.2-o,y+h,S.z1+14,c);gb.box(S.x1+1.2+o,y,S.z0-14,S.x1+1.2+o+2.6,y+h,S.z1+14,c);
+  for(let k=0;k<3;k++){const o=2+k*2.6,h=H*0.4+k*1.6,c=C(seat[k%4]);
+    gb.box(S.x0-1.2-o-2.6,y,S.z0-10,S.x0-1.2-o,y+h,S.z1+10,c);gb.box(S.x1+1.2+o,y,S.z0-10,S.x1+1.2+o+2.6,y+h,S.z1+10,c);
     gb.box(S.x0-8,y,S.z1+1.2+o,S.x1+8,y+h,S.z1+1.2+o+2.6,c);
     gb.box(S.x0-8,y,S.z0-1.2-o-2.6,STAD.x-8,y+h,S.z0-1.2-o,c);gb.box(STAD.x+8,y,S.z0-1.2-o-2.6,S.x1+8,y+h,S.z0-1.2-o,c);}
-  boxCol(S.x0-16,S.z0-14,S.x0-1.2,S.z1+14,y+H);boxCol(S.x1+1.2,S.z0-14,S.x1+16,S.z1+14,y+H);boxCol(S.x0-8,S.z1+1.2,S.x1+8,S.z1+16,y+H);
-  boxCol(S.x0-8,S.z0-16,STAD.x-8,S.z0-1.2,y+H);boxCol(STAD.x+8,S.z0-16,S.x1+8,S.z0-1.2,y+H);
+  boxCol(S.x0-11,S.z0-11,S.x0-1.2,S.z1+11,y+H);boxCol(S.x1+1.2,S.z0-11,S.x1+11,S.z1+11,y+H);boxCol(S.x0-8,S.z1+1.2,S.x1+8,S.z1+11,y+H);
+  boxCol(S.x0-8,S.z0-11,STAD.x-8,S.z0-1.2,y+H);boxCol(STAD.x+8,S.z0-11,S.x1+8,S.z0-1.2,y+H);
   // ışık direkleri
-  for(const [px,pz] of [[S.x0-14,S.z0-12],[S.x1+14,S.z0-12],[S.x0-14,S.z1+12],[S.x1+14,S.z1+12]]){gb.box(px-0.5,y,pz-0.5,px+0.5,y+30,pz+0.5,C(0x8a8f96));gb.box(px-2.5,y+30,pz-1,px+2.5,y+32.5,pz+1,C(0xf4f4f2));circCol(px,pz,0.8);}
+  for(const [px,pz] of [[S.x0-11,S.z0-9],[S.x1+11,S.z0-9],[S.x0-11,S.z1+9],[S.x1+11,S.z1+9]]){gb.box(px-0.5,y,pz-0.5,px+0.5,y+30,pz+0.5,C(0x8a8f96));gb.box(px-2.5,y+30,pz-1,px+2.5,y+32.5,pz+1,C(0xf4f4f2));circCol(px,pz,0.8);}
   meshFrom(gb,MAT.roof);
   const em=(c,e)=>new THREE.MeshLambertMaterial({vertexColors:true,emissive:e,emissiveIntensity:0.9});
   meshFrom(gbB,em(0x2e7dff,0x1a4fd0));meshFrom(gbO,em(0xff7a1a,0xd05a10));
@@ -35,7 +35,7 @@ const STADIUM=(()=>{
     g.strokeRect(6,118,40,120);g.strokeRect(466,118,40,120);g.fillStyle='rgba(46,125,255,.35)';g.fillRect(6,6,250,344);g.fillStyle='rgba(255,122,26,.3)';g.fillRect(256,6,250,344);},512,false,356);
   const tm=new THREE.Mesh(new THREE.PlaneGeometry(S.x1-S.x0,S.z1-S.z0),new THREE.MeshLambertMaterial({map:turf,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
   tm.rotation.x=-Math.PI/2;tm.position.set(STAD.x,y+0.04,STAD.z);tm.receiveShadow=true;scene.add(tm);
-  {const sm=new THREE.Mesh(new THREE.PlaneGeometry(40,10),new THREE.MeshBasicMaterial({map:makeSignTex('ROKET STADYUMU','#16213e','#ffb02e'),side:THREE.DoubleSide}));sm.position.set(STAD.x,y+H*0.4+5*1.6+5,S.z0-14.2);scene.add(sm);}
+  {const sm=new THREE.Mesh(new THREE.PlaneGeometry(40,10),new THREE.MeshBasicMaterial({map:makeSignTex('ROKET STADYUMU','#16213e','#ffb02e'),side:THREE.DoubleSide}));sm.position.set(STAD.x,y+H*0.4+3*1.6+5,S.z0-9.6);scene.add(sm);}
   // kapı (maç sırasında kapanır)
   S.gate={x0:STAD.x-7,z0:S.z0-1.2,x1:STAD.x+7,z1:S.z0,h:y+H,camOnly:true,y0:999};addCollider(S.gate);
   S.gateMesh=new THREE.Mesh(new THREE.BoxGeometry(14,3,1.2),new THREE.MeshLambertMaterial({color:0xffb02e,emissive:0x553300}));S.gateMesh.position.set(STAD.x,y+1.5,S.z0-0.6);S.gateMesh.visible=false;scene.add(S.gateMesh);

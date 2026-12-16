@@ -1,5 +1,5 @@
 'use strict';
-// PALMERA BAY — çekirdek: kurulum, şehir düzeni, çarpışma, geometri, dokular
+// PALMERA VI — çekirdek: kurulum, çarpışma, geometri, dokular
 // ================= SETUP =================
 const isTouch = (navigator.maxTouchPoints || 0) > 0 || ('ontouchstart' in window);
 const Q = isTouch ? { traffic: 9, peds: 9, parked: 6, shadow: 1024, dpr: 1.0, police: 4 }
@@ -36,49 +36,8 @@ const frustum = new THREE.Frustum(), projM = new THREE.Matrix4(), tmpSphere = ne
 let frustumReady = false;
 function inView(x,y,z,r){ if(!frustumReady) return false; tmpSphere.center.set(x,y,z); tmpSphere.radius=r; return frustum.intersectsSphere(tmpSphere); }
 
-// ================= CITY LAYOUT =================
-const CELL=72, ROAD=16, HALF=8, N=10, ORIGIN=-360, LANE=4;
-const roadC = i=>ORIGIN+i*CELL;
-const CITY_MIN = ORIGIN-HALF, CITY_MAX = ORIGIN+N*CELL+HALF;
-const SHORE=-443, PIER_Z=40;
-const XMIN=-452, XMAX=392, ZMIN=-392, ZMAX=392, EXMAX=1500, EZMIN=-760, EZMAX=760;
-let EASTH=null;
-function onPier(x,z){ return x<-424 && x>-562 && Math.abs(z-PIER_Z)<3.0; }
-function sandY(x){ if(x>-430) return -0.1*((CITY_MIN-x)/62); return -0.1-((-430-x)/40)*1.1; }
-function groundY(x,z){
-  if(onPier(x,z)) return x>-437 ? lerp(sandY(x),0.85,clamp((-425-x)/12,0,1)) : 0.85;
-  if(x>CITY_MAX&&EASTH) return EASTH(x,z);
-  if(x<CITY_MIN) return sandY(x);
-  const lx=x-ORIGIN, lz=z-ORIGIN;
-  if(lx<=0||lz<=0||lx>=N*CELL||lz>=N*CELL) return 0;
-  const mx=lx%CELL, mz=lz%CELL;
-  return (mx>HALF&&mx<CELL-HALF&&mz>HALF&&mz<CELL-HALF)?0.25:0;
-}
-function blockRect(bi,bj){ return {x0:roadC(bi)+HALF,x1:roadC(bi+1)-HALF,z0:roadC(bj)+HALF,z1:roadC(bj+1)-HALF}; }
-function district(bi,bj){
-  if(bi===3&&bj===3) return 'park';
-  if(bi===8&&bj===5) return 'police';
-  if(bi===2&&bj===7) return 'hospital';
-  if(bi===0) return 'beach';
-  if(bi>=4&&bi<=7&&bj>=3&&bj<=6) return 'downtown';
-  if(bj<=1) return 'industrial';
-  if(bj>=7) return 'residential';
-  return 'mixed';
-}
-function sidewalkPoint(bi,bj,side,f){
-  const r=blockRect(bi,bj);
-  if(side==='W') return {x:r.x0+2,z:lerp(r.z0+4,r.z1-4,f),face:-Math.PI/2};
-  if(side==='E') return {x:r.x1-2,z:lerp(r.z0+4,r.z1-4,f),face:Math.PI/2};
-  if(side==='N') return {x:lerp(r.x0+4,r.x1-4,f),z:r.z0+2,face:Math.PI};
-  return {x:lerp(r.x0+4,r.x1-4,f),z:r.z1-2,face:0};
-}
-function edgePoint(r,side,f,inset){
-  if(side==='W') return {x:r.x0+inset,z:lerp(r.z0+3,r.z1-3,f),face:-Math.PI/2};
-  if(side==='E') return {x:r.x1-inset,z:lerp(r.z0+3,r.z1-3,f),face:Math.PI/2};
-  if(side==='N') return {x:lerp(r.x0+3,r.x1-3,f),z:r.z0+inset,face:Math.PI};
-  return {x:lerp(r.x0+3,r.x1-3,f),z:r.z1-inset,face:0};
-}
-const headingFor=(axis,sign)=>axis==='x'?(sign>0?Math.PI/2:-Math.PI/2):(sign>0?0:Math.PI);
+// Şehir düzeni metro.js içinde (Metro Vice haritası)
+const LANE=4;
 
 // ================= STATIC COLLIDERS =================
 const GRID=24, grid=new Map(); let qstamp=0;
@@ -129,11 +88,6 @@ function pointInBuilding(x,y,z){
 function surfaceY(x,z,maxY){let top=groundY(x,z);const n=queryStatics(x,z,0.1);for(let i=0;i<n;i++){const o=QR[i];if(o.circle)continue;if(x>=o.x0&&x<=o.x1&&z>=o.z0&&z<=o.z1&&o.h<=maxY&&o.h>top)top=o.h;}return top;}
 function roofRectAt(x,z,y){const n=queryStatics(x,z,0.1);let best=null;for(let i=0;i<n;i++){const o=QR[i];if(o.circle)continue;if(x>=o.x0&&x<=o.x1&&z>=o.z0&&z<=o.z1&&Math.abs(o.h-y)<0.7){if(!best||(o.x1-o.x0)*(o.z1-o.z0)>(best.x1-best.x0)*(best.z1-best.z0))best=o;}}
   return best?{x0:best.x0+0.6,x1:best.x1-0.6,z0:best.z0+0.6,z1:best.z1-0.6,fall:true}:null;}
-function clampBounds(o){ const xmin=onPier(o.x,o.z)?-558:XMIN;
-  if(o.x>XMAX){o.x=Math.min(o.x,EXMAX);o.z=clamp(o.z,EZMIN,EZMAX);}
-  else if((o.z<ZMIN||o.z>ZMAX)&&o.x>XMAX-60){o.x=XMAX+0.05;o.z=clamp(o.z,EZMIN,EZMAX);}
-  else{o.x=Math.max(o.x,xmin);o.z=clamp(o.z,ZMIN,ZMAX);} }
-
 // ================= GEOMETRY BUILDER =================
 class GB{
   constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[];this.v=0;}

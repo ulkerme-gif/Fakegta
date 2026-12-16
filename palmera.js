@@ -1,5 +1,5 @@
 'use strict';
-// PALMERA V — telefon uygulamaları, hileler, harita işaretleri, başlık ekranı
+// PALMERA VI — telefon uygulamaları, hileler, harita işaretleri, başlık ekranı
 CAR_NAMES.banana='Muz Araba';
 // ---- hileler (GTA usulü): klavyeden yaz ya da Telefon → Hileler
 const CHEATS={
@@ -29,6 +29,6 @@ APPS.push(['stad','⚽','Stadyum'],['air','✈️','Havaalanı'],['cheat','🕹�
 // ---- mini harita: stadyum
 {const eb=extraBlips;extraBlips=function(blip,u){eb(blip,u);blip(STAD_ENTRY.x,STAD_ENTRY.z,'#ffb02e',5*u,true);};}
 // ---- başlık ve yardım
-document.title='PALMERA V — Üç Hayat, Tek Şehir';
-{const t=$('title');t.querySelector('h1').textContent='PALMERA V';t.querySelector('.sub').textContent='ÜÇ HAYAT · TEK ŞEHİR · AÇIK DÜNYA';
+document.title='PALMERA VI — Metro Vice';
+{const t=$('title');t.querySelector('h1').textContent='PALMERA VI';t.querySelector('.sub').textContent='METRO VICE · ÜÇ HAYAT · AÇIK DÜNYA';
   const f=t.querySelector('.title-features');if(f)f.innerHTML='3 KARAKTER <span>•</span> 10 GERÇEK UÇAK <span>•</span> 22 ARABA <span>•</span> 10 SİLAH <span>•</span> ROKET STADYUMU <span>•</span> 20 HİKÂYE GÖREVİ';}

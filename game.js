@@ -1,7 +1,7 @@
 'use strict';
-// PALMERA BAY — oyun durumu, kontroller, yapay zeka, polis, görevler, arayüz, kamera, döngü
+// PALMERA VI — oyun durumu, kontroller, yapay zeka, polis, görevler, arayüz, kamera, döngü
 // ================= GAME STATE =================
-const SPAWN=sidewalkPoint(1,4,'W',0.85);
+const SPAWN=(()=>{const d=INT.home.door,f=INT.home.fr;return {x:d.x+f.nx*1.2,z:d.z+f.nz*1.2,face:f.rotOut+Math.PI/2};})();
 const RESPAWN_POLICE=INT.police.spawn, RESPAWN_HOSP=INT.hospital.spawn;
 const game={indoor:null,fading:false,state:'title',time:17.0,heat:0,stars:0,lostT:0,seen:false,bustT:0,deadT:0,deadKind:null,lossAmt:0,panicT:0,panicX:0,panicZ:0,spawnT:0,policeSpawnT:0,heatCD:0,firstCar:true,hintT:0,hintTxt:''};
 const UI={phone:false,menu:false,pause:false};function uiOpen(){return UI.phone||UI.menu||UI.pause;}
@@ -57,31 +57,28 @@ bindBtn('bWeap',()=>{cycleWeapon(1);});
 
 // ================= SPAWNING =================
 function carNear(x,z,r){for(const c of cars)if(Math.abs(c.x-x)<r&&Math.abs(c.z-z)<r)return true;return false;}
+function clearOfOthers(s,x,z,m){const L=MV.local(x,z);for(const o of L){if(o===s)continue;if(MV.segDist(o,x,z)<o.hw+m)return false;}return true;}
 function randomRoadSpot(minD,maxD,avoidView,curb){
-  for(let tries=0;tries<30;tries++){
-    const axis=Math.random()<0.5?'x':'z',road=MRI(0,N),k=MRI(0,N-1),sign=Math.random()<0.5?1:-1;
-    const along=roadC(k)+14+Math.random()*(CELL-28);const off=curb?6.6:LANE;
-    const lane=axis==='x'?roadC(road)+sign*off:roadC(road)-sign*off;
-    const x=axis==='x'?along:lane,z=axis==='x'?lane:along;
-    if(curb&&((axis==='x'&&(z<CITY_MIN+2||z>CITY_MAX-2))||(axis==='z'&&(x<CITY_MIN+2||x>CITY_MAX-2))))continue;
-    const d=Math.hypot(x-player.x,z-player.z);if(d<minD||d>maxD)continue;
-    if(avoidView&&inView(x,1,z,4))continue;if(carNear(x,z,9))continue;
-    return{x,z,axis,sign,road,next:sign>0?k+1:k};
-  }
+  for(let tries=0;tries<34;tries++){const a=Math.random()*Math.PI*2,d=minD+Math.random()*(maxD-minD),x=player.x+Math.cos(a)*d,z=player.z+Math.sin(a)*d;
+    const r=MV.nearestRoad(x,z);if(!r||r.distance>45)continue;const s=r.segment;if(s.len<(curb?16:8))continue;if(curb&&(!s.park||s.bridge))continue;
+    const m=curb?7:3,t=clamp(r.t,m/s.len,1-m/s.len),dir=Math.random()<0.5?1:-1,p=segPoint(s,t,dir*(curb?s.park:s.lane));
+    const dd=Math.hypot(p.x-player.x,p.z-player.z);if(dd<minD||dd>maxD)continue;if(avoidView&&inView(p.x,1,p.z,4))continue;if(carNear(p.x,p.z,9))continue;
+    if(!clearOfOthers(s,p.x,p.z,curb?2.5:0.5))continue;if(SDF.at(p.x,p.z)>-1&&!s.bridge)continue;
+    return {x:p.x,z:p.z,h:Math.atan2(s.dx*dir,s.dz*dir),seg:s,dir,t};}
   return null;
 }
 const TRAFFIC_MIX=[['sedan',26],['hatch',12],['coupe',8],['pickup',9],['van',7],['taxi',8],['offroad',6],['muscle',4],['bike',7],['bus',3],['truck',4],['ambulance',2],['super',1.5],['suv',5]];
 function pickTraffic(){let t=0;for(const m of TRAFFIC_MIX)t+=m[1];let r=Math.random()*t;for(const m of TRAFFIC_MIX){r-=m[1];if(r<=0)return m[0];}return 'sedan';}
-function spawnTraffic(s){const type=pickTraffic();const c=new Car(type);c.place(s.x,s.z,headingFor(s.axis,s.sign));c.role='traffic';
-  c.ai={axis:s.axis,sign:s.sign,road:s.road,next:s.next,plan:null,cruise:MR(11,14.5)};const v=c.ai.cruise*0.8;c.vx=Math.sin(c.h)*v;c.vz=Math.cos(c.h)*v;cars.push(c);return c;}
-function spawnParked(s,type){const c=new Car(type||mpick(['sedan','sedan','hatch','hatch','coupe','pickup','van','taxi','offroad','muscle','bike','bike','suv',Math.random()<0.3?'super':'sedan']));c.place(s.x,s.z,s.h??headingFor(s.axis,s.sign));c.role='parked';cars.push(c);return c;}
-function spawnPolice(){const s=randomRoadSpot(90,170,true)||randomRoadSpot(70,230,false);if(!s)return;const c=new Car('police');c.place(s.x,s.z,headingFor(s.axis,s.sign));c.role='police';
-  c.ai={axis:s.axis,sign:s.sign,road:s.road,next:s.next,plan:null,stuckT:0,reverseT:0,direct:false,needSnap:false};c.vx=Math.sin(c.h)*14;c.vz=Math.cos(c.h)*14;cars.push(c);}
+function spawnTraffic(s){const type=pickTraffic();const c=new Car(type);c.place(s.x,s.z,s.h);c.role='traffic';
+  c.ai={seg:s.seg,dir:s.dir,next:null,cruise:s.seg.kind==='avenue'||s.seg.bridge?MR(13,17):MR(10,13.5)};const v=c.ai.cruise*0.8;c.vx=Math.sin(c.h)*v;c.vz=Math.cos(c.h)*v;cars.push(c);return c;}
+function spawnParked(s,type){const c=new Car(type||mpick(['sedan','sedan','hatch','hatch','coupe','pickup','van','taxi','offroad','muscle','bike','bike','suv',Math.random()<0.3?'super':'sedan']));c.place(s.x,s.z,s.h??0);c.role='parked';cars.push(c);return c;}
+function spawnPolice(){const s=randomRoadSpot(90,170,true)||randomRoadSpot(70,230,false);if(!s)return;const c=new Car('police');c.place(s.x,s.z,s.h);c.role='police';
+  c.ai={seg:s.seg,dir:s.dir,next:null,stuckT:0,reverseT:0,direct:false,needSnap:false};c.vx=Math.sin(c.h)*14;c.vz=Math.cos(c.h)*14;cars.push(c);}
 function spawnPed(){
-  for(let tries=0;tries<12;tries++){const [b0,b1]=blockAt(player.x,player.z);const bi=b0+MRI(-2,2),bj=b1+MRI(-2,2);if(bi<0||bi>=N||bj<0||bj>=N)continue;
-    const rect=perimRect(bi,bj),P=2*((rect.x1-rect.x0)+(rect.z1-rect.z0)),t=Math.random()*P,[x,z]=pathPoint(rect,t);const d=Math.hypot(x-player.x,z-player.z);
-    if(d<22||d>120||(d<80&&inView(x,1,z,1.5)))continue;
-    const p=new Ped();p.rect=rect;p.t=t;p.x=x;p.z=z;p.y=0.25;peds.push(p);return;}
+  for(let tries=0;tries<14;tries++){const a=Math.random()*Math.PI*2,d=MR(24,120),r=MV.nearestRoad(player.x+Math.cos(a)*d,player.z+Math.sin(a)*d);if(!r||r.distance>50)continue;
+    const sg=r.segment,side=Math.random()<0.5?1:-1,t=Math.random(),q=segPoint(sg,t,pedOff(sg,side));const dd=Math.hypot(q.x-player.x,q.z-player.z);
+    if(dd<22||dd>125||(dd<80&&inView(q.x,1,q.z,1.5)))continue;if(!sg.bridge&&SDF.at(q.x,q.z)>-0.5)continue;
+    const p=new Ped();p.wk={seg:sg,t,dir:Math.random()<0.5?1:-1,side};p.x=q.x;p.z=q.z;p.y=groundY(q.x,q.z);peds.push(p);return;}
 }
 function spawnManager(dt){
   game.spawnT-=dt;if(game.spawnT>0)return;game.spawnT=0.4;
@@ -96,46 +93,25 @@ function spawnManager(dt){
 }
 
 // ================= AI =================
-function planTurn(a,chooser){
-  const opts=[];
-  if(a.next+a.sign>=0&&a.next+a.sign<=N)opts.push({kind:'s',axis:a.axis,sign:a.sign});
-  const other=a.axis==='x'?'z':'x';for(const s of [-1,1]){const nn=a.road+s;if(nn>=0&&nn<=N)opts.push({kind:'t',axis:other,sign:s});}
-  if(!opts.length)opts.push({kind:'u',axis:a.axis,sign:-a.sign});
-  return chooser(opts,a);
-}
-function randomChooser(opts){let tot=0;const w=opts.map(o=>o.kind==='s'?2:o.kind==='t'?1:0.2);for(const x of w)tot+=x;let r=Math.random()*tot;for(let i=0;i<opts.length;i++){r-=w[i];if(r<=0)return opts[i];}return opts[0];}
-function chooserTowardPlayer(opts,a){
-  let best=opts[0],bd=Infinity;
-  for(const o of opts){let x,z;
-    if(o.kind==='s'){if(a.axis==='x'){x=roadC(a.next+a.sign);z=roadC(a.road);}else{x=roadC(a.road);z=roadC(a.next+a.sign);}}
-    else if(o.kind==='t'){if(a.axis==='x'){x=roadC(a.next);z=roadC(a.road+o.sign);}else{x=roadC(a.road+o.sign);z=roadC(a.next);}}
-    else{x=roadC(a.axis==='x'?a.next-a.sign:a.road);z=roadC(a.axis==='x'?a.road:a.next-a.sign);}
-    const d=Math.hypot(x-player.x,z-player.z)+Math.random()*10;if(d<bd){bd=d;best=o;}}
-  return best;
-}
+// trafik yol ağında ilerler: parça (seg) + yön (dir), kavşakta bir sonraki parça seçilir
+function aiSnap(car){const r=MV.nearestRoad(car.x,car.z);const sg=r.segment,fx=Math.sin(car.h),fz=Math.cos(car.h);car.ai.seg=sg;car.ai.dir=(fx*sg.dx+fz*sg.dz)>=0?1:-1;car.ai.next=null;}
+const snapToRoad=aiSnap;
+function pickNext(a,chooser){const sg=a.seg,node=a.dir>0?sg.b:sg.a,opts=[];for(const e of node.edges)if(e!==sg)opts.push({seg:e,dir:e.a===node?1:-1});
+  if(!opts.length)return {seg:sg,dir:-a.dir,u:true};return chooser(opts,a);}
+function randomChooser(opts,a){const hx=a.seg.dx*a.dir,hz=a.seg.dz*a.dir;let tot=0;const w=opts.map(o=>{const c=hx*o.seg.dx*o.dir+hz*o.seg.dz*o.dir,v=c>0.85?3:c>0.25?1.3:c>-0.4?1:0.12;tot+=v;return v;});
+  let r=Math.random()*tot;for(let i=0;i<opts.length;i++){r-=w[i];if(r<=0)return opts[i];}return opts[0];}
+function chooserTowardPlayer(opts){let best=opts[0],bd=1e9;for(const o of opts){const f=o.dir>0?o.seg.b:o.seg.a,d=Math.hypot(f.x-player.x,f.z-player.z)+Math.random()*8;if(d<bd){bd=d;best=o;}}return best;}
 function aiRoad(car,chooser,cruise){
-  const a=car.ai,along=a.axis==='x'?car.x:car.z;
-  if(!a.plan)a.plan=planTurn(a,chooser);const p=a.plan;
-  let sw;if(p.kind==='s')sw=roadC(a.next);else if(p.kind==='u')sw=roadC(a.next)-a.sign*10;else if(p.axis==='z')sw=roadC(a.next)-p.sign*LANE-a.sign*3;else sw=roadC(a.next)+p.sign*LANE-a.sign*3;
-  const dsw=(sw-along)*a.sign;
-  if(dsw<=0){
-    if(p.kind==='s')a.next+=a.sign;
-    else if(p.kind==='u'){a.next-=a.sign;a.sign=-a.sign;}
-    else{const old=a.road;a.road=a.next;a.axis=p.axis;a.sign=p.sign;a.next=old+p.sign;}
-    a.plan=null;
-  }
-  const laneC=a.axis==='x'?roadC(a.road)+a.sign*LANE:roadC(a.road)-a.sign*LANE;
-  const look=6+Math.abs(car.speed)*0.25,al=(a.axis==='x'?car.x:car.z)+a.sign*look;
-  const px=a.axis==='x'?al:laneC,pz=a.axis==='x'?laneC:al;
-  car.input.steer=clamp(-angDiff(car.h,Math.atan2(px-car.x,pz-car.z))*2.2,-1,1);
-  let target=cruise;if(a.plan&&a.plan.kind!=='s'&&dsw<16)target=Math.min(target,8);
+  const a=car.ai;if(!a.seg)aiSnap(car);let sg=a.seg;
+  const along=(x,z,q)=>(x-q.a.x)*q.dx+(z-q.a.z)*q.dz;let al=along(car.x,car.z,sg),rem=a.dir>0?sg.len-al:al;
+  if(!a.next)a.next=pickNext(a,chooser);
+  if(rem<1.2){a.seg=a.next.seg;a.dir=a.next.dir;a.next=null;sg=a.seg;a.next=pickNext(a,chooser);al=along(car.x,car.z,sg);rem=a.dir>0?sg.len-al:al;}
+  const look=5+Math.abs(car.speed)*0.35;let tx,tz;
+  if(look<rem){const t=(al+a.dir*look)/sg.len;const p=segPoint(sg,clamp(t,0,1),a.dir*sg.lane);tx=p.x;tz=p.z;}
+  else{const n=a.next,ns=n.seg,d2=Math.min(look-rem,ns.len),t=n.dir>0?d2/ns.len:1-d2/ns.len;const p=segPoint(ns,t,n.dir*ns.lane);tx=p.x;tz=p.z;}
+  car.input.steer=clamp(-angDiff(car.h,Math.atan2(tx-car.x,tz-car.z))*2.2,-1,1);
+  let target=cruise;const n=a.next;if(n&&rem<20){const c=(sg.dx*a.dir)*(n.seg.dx*n.dir)+(sg.dz*a.dir)*(n.seg.dz*n.dir);if(c<0.82)target=Math.min(target,c<-0.2?5:8.5);}
   return target;
-}
-function snapToRoad(car){
-  const a=car.ai,cix=clamp(Math.round((car.x-ORIGIN)/CELL),0,N),ciz=clamp(Math.round((car.z-ORIGIN)/CELL),0,N);
-  const dxr=Math.abs(car.x-roadC(cix)),dzr=Math.abs(car.z-roadC(ciz)),fx=Math.sin(car.h),fz=Math.cos(car.h);
-  if(dzr<dxr){a.axis='x';a.road=ciz;a.sign=fx>=0?1:-1;}else{a.axis='z';a.road=cix;a.sign=fz>=0?1:-1;}
-  const along=(a.axis==='x'?car.x:car.z)-ORIGIN;a.next=clamp(a.sign>0?Math.floor(along/CELL)+1:Math.ceil(along/CELL)-1,0,N);a.plan=null;
 }
 function aheadBlocked(car,range){
   const fx=Math.sin(car.h),fz=Math.cos(car.h);let best=Infinity,byPlayer=false;
@@ -147,7 +123,7 @@ function aheadBlocked(car,range){
 }
 function aiTraffic(c,dt){
   if(!c.ai){c.ai={cruise:MR(10,13)};snapToRoad(c);}
-  if(c.ai.road===undefined)snapToRoad(c);
+  if(!c.ai.seg)snapToRoad(c);
   if(c.stunT>0){c.stunT-=dt;c.input.thr=0;c.input.brake=true;c.input.hb=false;return;}
   c.input.brake=false;c.input.hb=false;
   let target=aiRoad(c,randomChooser,c.ai.cruise||12);
@@ -170,9 +146,9 @@ function policeAI(c,dt){
     c.input.hb=Math.abs(diff)>1.0&&c.speed>16;
     if(game.stars>=3&&d<40)policeCarShoot(c,dt,d);
     if(!player.car&&d<20&&Math.abs(c.speed)<4&&(!c.cop||c.cop.state!=='chase')&&!(a.copCD>0)){
-      const swat=game.stars>=3;const cop=new Ped(COP_COLORS,swat?'CT':null,swat?{tint:0xa8b8e0}:null);cop.isCop=true;cop.health=swat?120:80;giveGun(cop,swat?'carbine':'pistol');cop.x=c.x+Math.cos(c.h)*1.9;cop.z=c.z-Math.sin(c.h)*1.9;cop.y=groundY(cop.x,cop.z);const [bi,bj]=blockAt(cop.x,cop.z);cop.rect=perimRect(bi,bj);cop.state='chase';peds.push(cop);c.cop=cop;a.copCD=10;}
+      const swat=game.stars>=3;const cop=new Ped(COP_COLORS,swat?'CT':null,swat?{tint:0xa8b8e0}:null);cop.isCop=true;cop.health=swat?120:80;giveGun(cop,swat?'carbine':'pistol');cop.x=c.x+Math.cos(c.h)*1.9;cop.z=c.z-Math.sin(c.h)*1.9;cop.y=groundY(cop.x,cop.z);pedSnap(cop);cop.state='chase';peds.push(cop);c.cop=cop;a.copCD=10;}
   } else {
-    if(a.direct){a.direct=false;a.needSnap=true;}if(a.needSnap||a.road===undefined){snapToRoad(c);a.needSnap=false;}
+    if(a.direct){a.direct=false;a.needSnap=true;}if(a.needSnap||!a.seg){snapToRoad(c);a.needSnap=false;}
     const t=aiRoad(c,chooserTowardPlayer,c.T.max*0.85);c.input.thr=clamp((t-c.speed)*0.35,-1,1);c.input.hb=false;
   }
   if(Math.abs(c.speed)<1.2&&c.input.thr>0.4){a.stuckT+=dt;if(a.stuckT>1.3){a.reverseT=1.1;a.revSteer=Math.random()<0.5?1:-1;a.stuckT=0;}}else a.stuckT=Math.max(0,a.stuckT-dt);
@@ -215,7 +191,7 @@ function carHumanCollisions(){
 // ================= PLAYER =================
 function ejectDriver(c){
   const p=new Ped(c.type==='police'?COP_COLORS:null);if(c.type==='police'){p.isCop=true;p.health=80;giveGun(p);}p.x=c.x+Math.cos(c.h)*1.9;p.z=c.z-Math.sin(c.h)*1.9;p.y=groundY(p.x,p.z);
-  const [bi,bj]=blockAt(p.x,p.z);p.rect=perimRect(bi,bj);p.flee(player.x,player.z,6);peds.push(p);
+  pedSnap(p);p.flee(player.x,player.z,6);peds.push(p);
 }
 function tryEnterCar(){
   let best=null,bd=4.3;for(const c of cars){if(c.burnt||c.onFire||c.role==='display')continue;const d=Math.hypot(c.x-player.x,c.z-player.z);if(d<bd){bd=d;best=c;}}
@@ -342,9 +318,9 @@ function explode(c){
 // ================= PICKUPS & MARKERS =================
 const coinG=new THREE.CylinderGeometry(0.5,0.5,0.12,18);coinG.rotateX(Math.PI/2);
 const pickups=[];
-for(let i=0;i<30;i++){const bi=RI(0,N-1),bj=RI(0,N-1);const p=sidewalkPoint(bi,bj,pick(['N','S','W','E']),R(0.1,0.9));pickups.push({x:p.x,z:p.z,active:true,t:0,val:RI(2,8)*10,ph:R(0,6)});}
-for(const x of [-400,-415,-390])pickups.push({x,z:R(-300,300),active:true,t:0,val:100,ph:0});
-pickups.push({x:-552,z:PIER_Z,active:true,t:0,val:250,ph:0});
+for(let i=0;i<46;i++){const p=randomSidewalk(rand);pickups.push({x:p.x,z:p.z,active:true,t:0,val:RI(2,8)*10,ph:R(0,6)});}
+for(const [u,v] of [[1230,330],[1225,470],[1215,640]]){const p=A2W(u,v);pickups.push({x:p.x,z:p.z,active:true,t:0,val:100,ph:0});}
+pickups.push({x:PIER.x1-6,z:SITES.pier.z,active:true,t:0,val:250,ph:0});
 const coins=new THREE.InstancedMesh(coinG,new THREE.MeshLambertMaterial({color:0xffd04a,emissive:0x8a5a00,emissiveIntensity:0.7}),pickups.length);coins.castShadow=true;scene.add(coins);
 function updatePickups(dt){
   const t=now()/1000;
@@ -366,11 +342,12 @@ class Marker{
   spin(t){if(this.icon){this.icon.rotation.y=t*2;this.icon.position.y=3.0+Math.sin(t*3)*0.2;}}
 }
 const jobSpots=[
-  {p:sidewalkPoint(1,4,'W',0.6),types:['deliver','race','escape']},
-  {p:sidewalkPoint(5,4,'S',0.5),types:['race','deliver','escape']},
-  {p:sidewalkPoint(6,1,'S',0.3),types:['escape','deliver','race']},
-  {p:sidewalkPoint(4,8,'N',0.5),types:['deliver','escape','race']},
-  {p:sidewalkPoint(8,6,'W',0.4),types:['race','escape','deliver']},
+  {p:sidewalkA(1010,250),types:['deliver','race','escape']},
+  {p:sidewalkA(600,300),types:['race','deliver','escape']},
+  {p:sidewalkA(215,380),types:['escape','deliver','race']},
+  {p:sidewalkA(1085,560),types:['deliver','escape','race']},
+  {p:sidewalkA(300,165),types:['race','escape','deliver']},
+  {p:sidewalkA(880,660),types:['deliver','race','escape']},
 ];
 for(const s of jobSpots){s.m=new Marker(0xffc23a,'job');s.m.set(s.p.x,s.p.z);s.cd=0;s.k=0;}
 const destMarker=new Marker(0xff4fa3,'dest');destMarker.show(false);
@@ -381,13 +358,13 @@ const mission={active:null};
 const NAMES={deliver:'TESLİMAT',race:'SOKAK YARIŞI',escape:'KAÇIŞ'};
 function startMission(spot){
   const type=spot.types[spot.k++%spot.types.length];const m={type,spot,t:0,timeLeft:0,reward:0};
-  if(type==='deliver'){let dest=null;for(let i=0;i<40;i++){const s=sidewalkPoint(MRI(0,N-1),MRI(0,N-1),mpick(['N','S','W','E']),Math.random());const d=Math.hypot(s.x-player.x,s.z-player.z);if(d>260&&d<600){dest=s;break;}}
-    if(!dest)dest=sidewalkPoint(9,9,'N',0.5);const d=Math.hypot(dest.x-player.x,dest.z-player.z);m.dest=dest;m.reward=Math.round((d*0.9+100)/10)*10;m.timeLeft=Math.round(d/11+30);destMarker.set(dest.x,dest.z);destMarker.show(true);}
+  if(type==='deliver'){let dest=null;for(let i=0;i<60;i++){const s=randomSidewalk();const d=Math.hypot(s.x-player.x,s.z-player.z);if(d>260&&d<650){dest=s;break;}}
+    if(!dest)dest=randomSidewalk();const d=Math.hypot(dest.x-player.x,dest.z-player.z);m.dest=dest;m.reward=Math.round((d*0.9+100)/10)*10;m.timeLeft=Math.round(d/11+30);destMarker.set(dest.x,dest.z);destMarker.show(true);}
   else if(type==='race'){
-    let I=clamp(Math.round((player.x-ORIGIN)/CELL),0,N),J=clamp(Math.round((player.z-ORIGIN)/CELL),0,N);const cps=[];let last=null,total=0,px=player.x,pz=player.z;
-    for(let k=0;k<7;k++){const dirs=[[1,0],[-1,0],[0,1],[0,-1]].filter(d=>!(last&&d[0]===-last[0]&&d[1]===-last[1]));let tries=0,ok=false;
-      while(tries++<20&&!ok){const d=mpick(dirs),st=MRI(2,3),ni=I+d[0]*st,nj=J+d[1]*st;if(ni>=0&&ni<=N&&nj>=0&&nj<=N){I=ni;J=nj;last=d;ok=true;}}
-      const x=roadC(I),z=roadC(J);total+=Math.hypot(x-px,z-pz);px=x;pz=z;cps.push({x,z});}
+    // yol ağında rastgele bir rota: her kontrol noktası 140-260 m ileride bir kavşak
+    const cps=[];let total=0,px=player.x,pz=player.z;const r0=MV.nearestRoad(px,pz);let seg=r0.segment,dir=Math.random()<0.5?1:-1;
+    for(let k=0;k<7;k++){let run=0,lim=MR(140,260),guard=0;while(run<lim&&guard++<200){run+=seg.len;const node=dir>0?seg.b:seg.a;const opts=node.edges.filter(e=>e!==seg&&!e.bridge||node.edges.length===1);const nx=opts.length?mpick(opts):seg;dir=nx===seg?-dir:(nx.a===node?1:-1);seg=nx;}
+      const nd=dir>0?seg.a:seg.b;total+=Math.hypot(nd.x-px,nd.z-pz);px=nd.x;pz=nd.z;cps.push({x:nd.x,z:nd.z});}
     m.cps=cps;m.idx=0;m.reward=Math.round((total*0.6+150)/10)*10;m.timeLeft=Math.round(total/16+25);cpMarker.set(cps[0].x,cps[0].z);cpMarker.show(true);}
   else{addHeat(Math.max(0,9-game.heat));m.reward=500;}
   mission.active=m;for(const s of jobSpots)s.m.show(false);
@@ -436,15 +413,22 @@ function updateHUD(dt){
   else if(player.car){hud.carinfo.classList.remove('hidden');hud.speed.textContent=Math.round(Math.abs(player.car.speed)*3.6)+' km/sa';hud.carhp.style.width=clamp(player.car.health,0,100)+'%';}else hud.carinfo.classList.add('hidden');
 }
 // minimap
-const MM_X0=-620,MM_Z0=-1100,MM_WS=2200;const mmCv=$('mm'),mmCtx=mmCv.getContext('2d');let mmStatic=null,mmK=1;
+const MM_X0=-1100,MM_Z0=-1100,MM_WS=2200;const mmCv=$('mm'),mmCtx=mmCv.getContext('2d');let mmStatic=null,mmK=1;
 function buildMinimap(){
   const S=isTouch?1600:2048,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');mmK=S/MM_WS;const X=x=>(x-MM_X0)*mmK,Z=z=>(z-MM_Z0)*mmK;
-  g.fillStyle='#3d4a36';g.fillRect(0,0,S,S);g.fillStyle='#8f8158';g.fillRect(0,0,X(CITY_MIN),S);g.fillStyle='#1d4c69';g.fillRect(0,0,X(SHORE),S);
-  g.fillStyle='#8a6a4a';g.fillRect(X(-560),Z(PIER_Z-3),X(-425)-X(-560),6*mmK);
-  drawRegionMinimap(g,X,Z,mmK);
-  g.fillStyle='#cfccc2';g.fillRect(X(CITY_MIN),Z(CITY_MIN),(CITY_MAX-CITY_MIN)*mmK,(CITY_MAX-CITY_MIN)*mmK);
-  for(let bi=0;bi<N;bi++)for(let bj=0;bj<N;bj++){const r=blockRect(bi,bj),d=district(bi,bj);g.fillStyle={park:'#3f6e38',residential:'#4a5a40',beach:'#9c8c5c',industrial:'#4d4a42',police:'#34466a',hospital:'#56605a'}[d]||'#3e4446';g.fillRect(X(r.x0),Z(r.z0),(r.x1-r.x0)*mmK,(r.z1-r.z0)*mmK);}
-  g.fillStyle='rgba(0,0,0,0.3)';for(const f of footprints)g.fillRect(X(f[0]),Z(f[1]),(f[2]-f[0])*mmK,(f[3]-f[1])*mmK);
+  g.fillStyle='#1d5a78';g.fillRect(0,0,S,S);
+  const poly=(pts,col)=>{g.fillStyle=col;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(X(p.x),Z(p.z)):g.moveTo(X(p.x),Z(p.z)));g.closePath();g.fill();};
+  for(const l of MV.land)poly(l.points,'#46553e');for(const w of MV.water)poly(w.points,'#1d5a78');
+  // plaj
+  g.fillStyle='rgba(214,196,140,0.55)';for(let z=MAPB.z0;z<MAPB.z1;z+=8)for(let x=500;x<MAPB.x1;x+=8){if(beachK(x,z)>0){const s=SDF.at(x,z);if(s<0&&s>-70)g.fillRect(X(x),Z(z),8*mmK+1,8*mmK+1);}}
+  // semt renkleri (hafif)
+  const DC={downtown:'#3e4650',italy:'#5a4a40',oldtown:'#5a463c',beach:'#5a4a56',deco:'#5a4a56',industrial:'#4d4a42',docks:'#4d4a42',park:'#3f6e38',airport:'#4a4f4a',prison:'#4a4a4a'};
+  for(let z=MAPB.z0;z<MAPB.z1;z+=12)for(let x=MAPB.x0;x<MAPB.x1;x+=12){if(SDF.at(x,z)>-2)continue;const c2=DC[MV.districtAt(x,z).style];if(c2){g.fillStyle=c2;g.fillRect(X(x),Z(z),12*mmK+1,12*mmK+1);}}
+  g.fillStyle='rgba(0,0,0,0.32)';for(const f of footprints)g.fillRect(X(f[0]),Z(f[1]),(f[2]-f[0])*mmK,(f[3]-f[1])*mmK);
+  {const R=RWY;g.strokeStyle='#3a3b40';g.lineWidth=R.hw*2*mmK;g.beginPath();g.moveTo(X(R.ax),Z(R.az));g.lineTo(X(R.bx),Z(R.bz));g.stroke();}
+  g.lineCap='round';g.lineJoin='round';
+  for(const [w,col] of [[2.6,'#1b1d22'],[2,'#cfccc2']])for(const r of MV.roads){g.strokeStyle=r.bridge&&col!=='#1b1d22'?'#d8c9a0':col;g.lineWidth=Math.max(2,(r.hw*2+(w>2?3:0))*mmK);g.beginPath();g.moveTo(X(r.a.x),Z(r.a.z));g.lineTo(X(r.b.x),Z(r.b.z));g.stroke();}
+  g.fillStyle='#8a6a4a';g.fillRect(X(PIER.x0),Z(PIER.z0),(PIER.x1-PIER.x0)*mmK,6*mmK);
   mmStatic=c;
 }
 function resizeMM(){const dpr=Math.min(window.devicePixelRatio||1,2);mmCv.width=mmCv.height=Math.round(150*dpr);}
@@ -539,7 +523,7 @@ function update(dt){
   game.time=(game.time+dt/45)%24;
   if(game.state==='play'){updatePlayer(dt);updateStadium(dt);const ind=(!player.car&&!player.heli&&!player.plane&&!player.chute&&!player.level)?interiorAt(player.x,player.z,player.y):null;if(ind!==game.indoor){game.indoor=ind;if(ind)setHint(ind.name,2);}}
   else if(game.state==='dead'){game.deadT-=dt;if(game.deadT<=0)respawn();if(player.state==='air'){if(airStep(player,dt)){player.state='down';}player.hm.g.position.set(player.x,player.y,player.z);player.hm.g.rotation.x=-player.spin;}}
-  updateDoors(dt);updateRegion(dt);updateEconomy(dt);
+  updateDoors(dt);updateRegion(dt);if(typeof updateArea==='function')updateArea(dt);updateEconomy(dt);
   const steps=dt>0.026?2:1,sdt=dt/steps;
   for(const c of cars){
     if(c.burnt||c.onFire){c.input.thr=0;c.input.steer=0;c.input.brake=true;}

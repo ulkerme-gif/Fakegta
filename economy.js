@@ -59,7 +59,7 @@ function openModShop(){
 const BIZ=[
   {id:'wash',name:'Parlak Oto Yıkama',price:8000,inc:550,at:()=>WASH_SPOT,desc:'Küçük ama sağlam bir iş'},
   {id:'burger',name:'Kıyı Burger',price:15000,inc:1000,at:()=>INT.burger.door,desc:'Plajın en sevilen burgercisi'},
-  {id:'gas',name:'Yol Üstü Benzinlik',price:22000,inc:1400,at:()=>GAS,desc:'Otoyolda, şehrin doğusunda'},
+  {id:'gas',name:'Yol Üstü Benzinlik',price:22000,inc:1400,at:()=>GAS,desc:'Atlantik Otoyolu üstünde, Vice Beach’in kuzeyinde'},
   {id:'mod',name:'Kıyı Modifiye ortaklığı',price:30000,inc:1800,at:()=>INT.mod.door,desc:'Ayrıca modifiyede %50 indirim'},
   {id:'club',name:'Neon Kulüp',price:45000,inc:3000,at:()=>INT.club.door,desc:'Gecenin kalbi'},
   {id:'villa',name:'Sahil Villası',price:60000,inc:0,at:()=>INT.villa.door,desc:'Lüks ev: uyuma ve kayıt noktası, havuzlu'},
@@ -99,7 +99,7 @@ function nextFare(){let s=null;for(let k=0;k<10&&!s;k++)s=randomRoadSpot(90,260+
   if(jobPed){scene.remove(jobPed.g);jobPed.dispose();}jobPed=new Human(randomLook());jobPed.g.position.set(sw.x,groundY(sw.x,sw.z),sw.z);
   if(JOB.kind==='amb'){jobPed.pose('down');jobPed.g.rotation.x=-Math.PI/2;jobPed.g.position.y+=0.15;}else{jobPed.armR.rotation.x=-2.6;}scene.add(jobPed.g);
   notify(JOB.kind==='taxi'?'Yeni yolcu: sarı işarete git.':'Acil vaka! Yaralıyı al, hastaneye yetiştir.');}
-function sidewalkSide(s){const off=s.axis==='x'?[0,s.sign>0?7:-7]:[s.sign>0?-7:7,0];return{x:s.x+off[0],z:s.z+off[1]};}
+function sidewalkSide(s){const p=segPoint(s.seg,s.t,s.dir*(s.seg.hw+s.seg.sw*0.5));return{x:p.x,z:p.z};}
 function updateJob(dt){
   if(!JOB.kind)return;if(game.state!=='play'){stopJob();return;}
   if(!jobVehicleOK()){JOB.noVeh+=dt;setObj(`Araca geri dön (${Math.ceil(10-JOB.noVeh)})`,0);if(JOB.noVeh>10)stopJob('İş bırakıldı');return;}JOB.noVeh=0;

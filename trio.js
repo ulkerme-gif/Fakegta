@@ -5,7 +5,7 @@ const TRIO_DEFS=[
   {id:'emre',name:'Emre',model:'CT',color:'#4aa3ff',title:'Eski özel kuvvetler',ability:'Nişan odağı',desc:'Yaya ve silahlıyken zaman yavaşlar, isabet artar.',icon:'🎯'},
   {id:'tuna',name:'Tuna',model:'T',color:'#ff8a3d',title:'Paralı asker ve pilot',ability:'Öfke',desc:'Aldığın hasar yarıya iner, yakın dövüşte iki kat vurursun.',icon:'🔥'},
 ];
-const TRIO_START={can:{x:SPAWN.x,z:SPAWN.z,h:SPAWN.face+Math.PI},emre:(()=>{const p=sidewalkPoint(5,5,'W',0.5);return {x:p.x,z:p.z,h:p.face+Math.PI};})(),tuna:{x:HANGAR_PT.x+6,z:HANGAR_PT.z+8,h:Math.PI}};
+const TRIO_START={can:{x:SPAWN.x,z:SPAWN.z,h:SPAWN.face+Math.PI},emre:(()=>{const p=sidewalkA(705,262);return {x:p.x,z:p.z,h:p.face+Math.PI};})(),tuna:{x:HANGAR_PT.x,z:HANGAR_PT.z,h:Math.atan2((SITES.hangar.x0+SITES.hangar.x1)/2-HANGAR_PT.x,(SITES.hangar.z0+SITES.hangar.z1)/2-HANGAR_PT.z)}};
 const TRIO=(()=>{let d=null;try{d=JSON.parse(localStorage.getItem('palmerav_trio')||'null');}catch(e){}
   const t={cur:'can',slots:{},anim:null,ui:false};if(d&&TRIO_DEFS.some(c=>c.id===d.cur))t.cur=d.cur;
   for(const c of TRIO_DEFS){const s=d&&d.slots&&d.slots[c.id];const st=TRIO_START[c.id];t.slots[c.id]=(s&&[s.x,s.z,s.h].every(Number.isFinite))?{x:s.x,z:s.z,h:s.h,health:clamp(s.health||100,1,100),armor:clamp(s.armor||0,0,100)}:{x:st.x,z:st.z,h:st.h,health:100,armor:0};}
