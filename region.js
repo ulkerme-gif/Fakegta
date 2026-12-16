@@ -2,12 +2,13 @@
 // PALMERA BAY — DOĞU BÖLGESİ: otoyol, kırsal, çiftlik, benzinlik, havaalanı, rüzgâr türbinleri, Kartal Dağı
 const RGN={x0:360,z0:EZMIN-4,x1:EXMAX+4,z1:EZMAX+4,res:4};
 const MTN={x:1150,z:-390,r:330,h:165};
-const RWY={x0:640,x1:1180,z0:400,z1:440};
+const RWY={x0:570,x1:1200,z0:410,z1:450};
+const STAD={x:520,z:245,hx:46,hz:32};
 const FARM={x:650,z:-262};
 const GAS={x:620,z:84};
 const SUMMIT={x:MTN.x,z:MTN.z};
 const rr=mulberry32(9090);const RR=(a,b)=>a+(b-a)*rr();
-const FLAT=[{x0:600,x1:1220,z0:350,z1:470,h:3,b:40},{x0:560,x1:790,z0:-360,z1:-160,h:null,b:30},{x0:575,x1:668,z0:66,z1:112,h:null,b:20}];
+const FLAT=[{x0:530,x1:1240,z0:350,z1:470,h:3,b:40},{x0:600,x1:1240,z0:440,z1:530,h:3,b:30},{x0:STAD.x-STAD.hx-22,x1:STAD.x+STAD.hx+22,z0:STAD.z-STAD.hz-22,z1:STAD.z+STAD.hz+22,h:null,b:30},{x0:560,x1:790,z0:-360,z1:-160,h:null,b:30},{x0:575,x1:668,z0:66,z1:112,h:null,b:20}];
 function rBase(x,z){
   const t=clamp((x-430)/220,0,1);
   let h=t*(17+8*Math.sin(x*0.011+1.3)*Math.sin(z*0.009+0.4)+5*Math.sin(x*0.023+z*0.017)+3*Math.sin(z*0.031-x*0.012));
@@ -35,8 +36,9 @@ const ROADS=[
   {id:'hw',w:16,hw:true,pts:smoothPath([[356,0],[470,0],[600,34],[760,92],[900,120],[1050,140],[1250,182],[1500,170]],5)},
   {id:'air',w:11,pts:smoothPath([[760,92],[790,240],[830,350],[900,372]],5)},
   {id:'farm',w:10,pts:smoothPath([[540,13],[556,-80],[610,-170],[652,-228]],5)},
-  {id:'north',w:10,pts:smoothPath([[1050,140],[1000,330],[1120,470],[1210,620],[1150,740]],5)},
+  {id:'north',w:10,pts:smoothPath([[1050,140],[1150,240],[1270,380],[1278,520],[1210,620],[1150,740]],5)},
   {id:'mtn',w:10,mountain:true,pts:smoothPath([[1050,140],[1046,90]],5).concat(spiralPath())},
+  {id:'stad',w:10,pts:smoothPath([[540,14],[548,80],[536,150],[STAD.x+10,STAD.z-STAD.hz-24]],5)},
 ];
 // ---- yükseklik ızgarası (yollar ve düzlükler gömülü)
 const HG=(()=>{const {x0,z0,x1,z1,res}=RGN,nx=Math.ceil((x1-x0)/res)+1,nz=Math.ceil((z1-z0)/res)+1,h=new Float32Array(nx*nz),dist=new Float32Array(nx*nz).fill(1e9),tgt=new Float32Array(nx*nz);
@@ -124,7 +126,6 @@ function gable(x0,z0,x1,z1,y,rh,col){const cz=(z0+z1)/2,c=C(col),d=c.clone().mul
     flatQ(RCH.roof,820,355,1100,398,y+0.05,C(0xb4b2ac),5);
     for(const hx of [860,930]){rBox(hx-24,y,360,hx+24,y+11,384,0xb9bdc3,true);const hr=new THREE.Mesh(new THREE.CylinderGeometry(12,12,48,18),new THREE.MeshLambertMaterial({color:0x9aa0a6}));hr.rotation.z=Math.PI/2;hr.scale.set(0.45,1,1);hr.position.set(hx,y+11,372);hr.castShadow=true;scene.add(hr);rBox(hx-18,y,383.9,hx+18,y+9,384.2,0x3a3d42);}
     rBox(1010,y,362,1018,y+22,370,0xdedad2,true);rBox(1008.5,y+22,360.5,1019.5,y+26,371.5,0x2c3e50);rBox(1009,y+22.4,360.4,1019,y+25.6,371.6,0x7fb8d8);rBox(1008,y+26,360,1020,y+26.6,372,0x8a8f96);
-    for(const [px,pz,rot] of [[980,385,0.3],[1050,388,-0.5]]){const pl=planeModel();pl.position.set(px,y,pz);pl.rotation.y=rot;scene.add(pl);circCol(px,pz,3);}
     RLANDMARKS.push({sign:'PALMERA HAVAALANI',bg:'#1f2a44',x:900,y:y+9,z:384.4,rot:0,w:30});}
   // rüzgâr türbinleri
   for(const [x,z] of [[560,560],[650,640],[760,600],[860,690],[980,640],[1080,700]]){const y=rH(x,z),t=new THREE.Mesh(new THREE.CylinderGeometry(0.9,1.6,46,10),new THREE.MeshLambertMaterial({color:0xf2f2f0}));t.position.set(x,y+23,z);t.castShadow=true;scene.add(t);circCol(x,z,1.7);
@@ -150,7 +151,7 @@ function planeModel(){const L=[];P(L,new THREE.CylinderGeometry(0.75,0.5,8,12),0
 (function(){
   const pine=[];P(pine,new THREE.CylinderGeometry(0.18,0.3,2.2,6),0x5a3d28,{y:1.1});for(let k=0;k<3;k++)P(pine,new THREE.ConeGeometry(1.9-k*0.45,2.6,7),[0x2f5a2a,0x386a30,0x427a36][k],{y:2.4+k*1.5});
   const pineG=geoMerge(pine),trees=[],rounds=[],rocks=[];
-  const ok=(x,z,m)=>roadDist(x,z)>m&&!(x>RWY.x0-30&&x<RWY.x1+30&&z>340&&z<RWY.z1+30)&&Math.hypot(x-GAS.x,z-GAS.z)>45&&!(x>560&&x<800&&z>-370&&z<-150)&&Math.hypot(x-SUMMIT.x,z-SUMMIT.z)>30;
+  const ok=(x,z,m)=>roadDist(x,z)>m&&!(x>RWY.x0-30&&x<RWY.x1+30&&z>340&&z<RWY.z1+110)&&Math.hypot(x-GAS.x,z-GAS.z)>45&&!(x>560&&x<800&&z>-370&&z<-150)&&!(Math.abs(x-STAD.x)<STAD.hx+30&&Math.abs(z-STAD.z)<STAD.hz+30)&&Math.hypot(x-SUMMIT.x,z-SUMMIT.z)>30;
   for(let i=0;i<1400&&trees.length<(isTouch?520:760);i++){const x=RR(440,EXMAX),z=RR(EZMIN,EZMAX);if(!ok(x,z,12))continue;const y=rH(x,z);if(y>140)continue;const near=Math.hypot(x-MTN.x,z-MTN.z)<MTN.r;
     if(near||rr()<0.55)trees.push({x,z,y,s:RR(0.8,1.5)});else rounds.push({x,z,y,s:RR(2.2,3.4),h:RR(2.4,3.6)});circCol(x,z,0.45);}
   for(let i=0;i<140;i++){const a=RR(0,6.28),r=RR(20,MTN.r*0.9),x=MTN.x+Math.cos(a)*r,z=MTN.z+Math.sin(a)*r;if(!ok(x,z,9))continue;rocks.push({x,z,y:rH(x,z),s:RR(0.8,3),r:RR(0,6)});}

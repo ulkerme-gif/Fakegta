@@ -1,8 +1,8 @@
 'use strict';
 // PALMERA BAY — "Yeni oyun": tüm ilerlemeyi silip oyunu sıfırdan başlatır.
 // Grafik, ses ve hava durumu ayarları korunur.
-const NG_KEEP=['palmera_q','palmera_audio','palmera_weather'];
-function ngSaveKeys(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('palmera_')&&!NG_KEEP.includes(k))out.push(k);}}catch(e){}return out;}
+const NG_KEEP=['palmera_q','palmera_audio','palmera_weather','palmerav_fp','palmerav_pack'];
+function ngSaveKeys(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&(k.startsWith('palmera_')||k.startsWith('palmerav_'))&&!NG_KEEP.includes(k))out.push(k);}}catch(e){}return out;}
 function hasSaveData(){return ngSaveKeys().length>0;}
 function resetAllProgress(){
   // kayıt fonksiyonları sayfa kapanırken çalışmasın

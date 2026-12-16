@@ -22,9 +22,9 @@ function blockAt(x,z){return[clamp(Math.floor((x-ORIGIN)/CELL),0,N-1),clamp(Math
 function airStep(o,dt){o.vy-=22*dt;o.x+=o.vx*dt;o.z+=o.vz*dt;o.y+=o.vy*dt;o.spin+=dt*7;const k=Math.exp(-0.6*dt);o.vx*=k;o.vz*=k;pushOut(o,0.4);clampBounds(o);const gy=groundY(o.x,o.z);if(o.y<=gy&&o.vy<0){o.y=gy;return true;}return false;}
 
 class Ped{
-  constructor(colors){
+  constructor(colors,glbKey,opts){
     this.colors=colors||randomLook();
-    this.hm=new Human(this.colors);scene.add(this.hm.g);
+    this.hm=makeHuman(this.colors,glbKey,Object.assign({npc:true},opts||{}));scene.add(this.hm.g);
     this.x=0;this.z=0;this.y=0.25;this.vy=0;this.vx=0;this.vz=0;this.h=0;this.state='walk';this.t=0;this.dir=Math.random()<0.5?1:-1;this.speed=MR(1.2,1.7);this.timer=0;this.rect=null;this.spin=0;this.cur=0;this.fx=0;this.fz=0;this.health=50;this.gun=null;this.shootT=MR(0.5,1.5);this.hostile=false;this.isCop=false;this.keep=false;this.aimPose=false;
   }
   moveToward(tx,tz,sp,dt){const dx=tx-this.x,dz=tz-this.z,d=Math.hypot(dx,dz);if(d<0.02){this.cur=0;this.vx=this.vz=0;return;}const s=Math.min(sp*dt,d);this.x+=dx/d*s;this.z+=dz/d*s;this.vx=dx/d*sp;this.vz=dz/d*sp;this.h+=angDiff(this.h,Math.atan2(dx,dz))*Math.min(1,dt*10);this.cur=sp;}
@@ -47,9 +47,9 @@ class Ped{
     }
     if(this.state==='walk'||this.state==='flee'||this.state==='chase'||this.state==='hostile')this.y=lerp(this.y,groundY(this.x,this.z),Math.min(1,dt*15));
     const g=this.hm.g;g.position.set(this.x,this.y+((this.state==='down'||this.state==='dead')?0.16:0),this.z);g.rotation.y=this.h;
-    if(this.state==='air')g.rotation.x=-this.spin;else if(this.state==='down'||this.state==='dead'){g.rotation.x=-Math.PI/2;this.hm.pose('down');}else if(this.state==='getup')g.rotation.x=-Math.PI/2*(this.timer/0.5);else g.rotation.x=0;
+    if(this.state==='air')g.rotation.x=-this.spin;else if(this.state==='down'||this.state==='dead'){g.rotation.x=-Math.PI/2;this.hm.pose('down');}else if(this.state==='getup'){g.rotation.x=-Math.PI/2*(this.timer/0.5);if(this.hm.isGLB)this.hm.pose('stand');}else g.rotation.x=0;
     if(this.state==='walk'||this.state==='flee'||this.state==='chase'||this.state==='hostile')this.hm.animate(this.cur,dt);
-    if(this.aimPose){this.hm.armR.rotation.x=-1.5;this.hm.elbowR.rotation.x=0;this.aimPose=false;}
+    if(this.aimPose){this.hm.armR.rotation.x=-1.5;this.hm.elbowR.rotation.x=0;this.aimPose=false;if(this.hm.isGLB&&this.state!=='walk'&&this.cur===0)this.hm.idle(dt);}
   }
   remove(){scene.remove(this.hm.g);this.hm.dispose();}
 }
@@ -61,7 +61,9 @@ const CAR_COLORS=[0xb8322a,0x24384f,0xe8eaea,0x7b8287,0x17907a,0xd2601e,0x6f3e8c
 let carSeq=0;const TP={x:0,z:0};
 class Car{
   constructor(type,color){
-    this.id=++carSeq;this.type=type;this.T=Object.assign({},CAR_T[type]);this.mods={eng:0,brk:0,arm:0,nitro:0,neon:null,rim:null};this.nitroFuel=1;this.lean=0;this.pitch=0;const g=this.geo=carModel(type),M=carMats();
+    this.id=++carSeq;this.type=type;this.T=Object.assign({},CAR_T[type]);this.mods={eng:0,brk:0,arm:0,nitro:0,neon:null,rim:null};this.nitroFuel=1;this.lean=0;this.pitch=0;
+    if(typeof packWants==='function'&&packWants(type)){packBuild(this,type,color);}else{
+    const g=this.geo=carModel(type),M=carMats();
     this.mat=carPaint(type==='police'||type==='ambulance'?0xffffff:type==='taxi'?0xf2c12e:type==='firetruck'?0xc0281e:type==='bus'?(color??mpick([0xf2c12e,0x2e86de,0xe8eaea])):(color??mpick(CAR_COLORS)),g.vc);
     this.group=new THREE.Group();this.group.rotation.order='YXZ';this.body=new THREE.Mesh(g.body,this.mat);this.detail=new THREE.Mesh(g.detail,M.detail);
     this.group.add(this.body,this.detail);this.body.castShadow=this.detail.castShadow=true;this.wspin=0;
@@ -70,13 +72,14 @@ class Car{
     if(CARDEF[type]&&CARDEF[type].lightbar){const lb=new THREE.BoxGeometry(0.5,0.14,0.26),y=type==='firetruck'?2.62:2.15,z=type==='firetruck'?2.6:1.3;const a=new THREE.Mesh(lb,MAT.sirenR),c=new THREE.Mesh(lb,MAT.sirenB);a.position.set(-0.3,y,z);c.position.set(0.3,y,z);this.group.add(a,c);}
     if(type==='police'){const lb=new THREE.BoxGeometry(0.5,0.14,0.26);const a=new THREE.Mesh(lb,MAT.sirenR),c=new THREE.Mesh(lb,MAT.sirenB);a.position.set(-0.28,g.roofY+0.09,-0.35);c.position.set(0.28,g.roofY+0.09,-0.35);
       const base=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.05,0.34),M.trim);base.position.set(0,g.roofY+0.01,-0.35);this.group.add(a,c,base);}
+    }
     this.x=0;this.z=0;this.y=0;this.h=0;this.vx=0;this.vz=0;this.steerAng=0;this.health=100;this.role='traffic';this.ai=null;
     this.owned=false;this.keep=false;this.input={thr:0,steer:0,hb:false,brake:false};this.onFire=false;this.fireT=0;this.burnt=false;this.slip=0;this.stunT=0;
     scene.add(this.group);
   }
   get speed(){return this.vx*Math.sin(this.h)+this.vz*Math.cos(this.h);}
   place(x,z,h){this.x=x;this.z=z;this.h=h;this.y=groundY(x,z);this.vx=this.vz=0;this.sync();}
-  sync(){const g=this.group,G=this.geo;g.position.set(this.x,this.y,this.z);g.rotation.y=this.h;
+  sync(){const g=this.group,G=this.geo;g.position.set(this.x,this.y+(this.jy||0),this.z);g.rotation.y=this.h;
     const fx=Math.sin(this.h),fz=Math.cos(this.h),Lh=Math.min(G.L*0.8,2.4);let tp=0,tr=0;
     if(this.x>CITY_MAX-4){const hf=groundY(this.x+fx*Lh,this.z+fz*Lh),hb=groundY(this.x-fx*Lh,this.z-fz*Lh),hl=groundY(this.x+fz*0.9,this.z-fx*0.9),hr=groundY(this.x-fz*0.9,this.z+fx*0.9);tp=-Math.atan2(hf-hb,2*Lh);tr=G.bike?0:Math.atan2(hl-hr,1.8)*0.8;}
     this.pitch+=(tp-this.pitch)*0.3;g.rotation.x=this.pitch;
@@ -85,9 +88,11 @@ class Car{
       if(npc&&!this.rider){this.rider=new Human(this.type==='police'?COP_COLORS:randomLook());riderPose(this.rider);this.rider.g.position.set(0,0.12,-0.18);g.add(this.rider.g);}
       if(this.rider)this.rider.g.visible=npc;}
     else g.rotation.z=clamp(this.steerAng*this.speed*0.01,-0.06,0.06)+tr;
+    if(this.wheels){const sp=-this.wspin;for(let i=0;i<this.wheels.length;i++){const w=this.wheels[i];w.rotation.x=sp;if(i<2)w.rotation.y=this.steerAng;}}
     this.hl.visible=nightF>0.12&&!this.burnt&&(this.role==='traffic'||this.role==='police'||this.role==='player'||this.role==='policeIdle'||this.role==='script');}
   setMods(m){Object.assign(this.mods,m||{});const b=CAR_T[this.type];this.T.max=b.max*(1+0.09*this.mods.eng);this.T.acc=b.acc*(1+0.14*this.mods.eng);}
   remove(){scene.remove(this.group);this.mat.dispose();if(this.rider)this.rider.dispose();}
+  get packModel(){return !!this.wheels;}
   physics(dt){
     const T=this.T,inp=this.input;let fx=Math.sin(this.h),fz=Math.cos(this.h);
     let fwd=this.vx*fx+this.vz*fz,lx=this.vx-fx*fwd,lz=this.vz-fz*fwd;

@@ -9,8 +9,8 @@ function initialPopulation(){
   for(let i=0;i<Q.peds;i++)spawnPed();
 }
 $('controls').innerHTML=isTouch
-  ?'<b>Sol:</b> joystick · <b>Sağ:</b> kaydır = kamera · <b>ATEŞ:</b> hedefe kilitlenip ateş et<br><b>BİN/KULLAN:</b> araba, helikopter, mağaza · <b>📱</b> telefon: hikâye görevleri, araç çağırma, harita<br>Market, Silahçı, Oto Galeri, Garaj, Plaza çatısındaki helikopter seni bekliyor'
-  :'<b>WASD:</b> hareket · <b>Fare:</b> kamera · <b>Sol tık:</b> ateş · <b>Sağ tık:</b> nişan · <b>Q / 1-5:</b> silah · <b>R:</b> şarjör<br><b>F:</b> bin / in / kullan · <b>Shift:</b> koş · <b>Boşluk:</b> zıpla, el freni, yüksel · <b>T:</b> telefon · <b>M:</b> harita · <b>P:</b> duraklat · <b>V:</b> kamera sıfırla<br>Market, Silahçı, Oto Galeri, Garaj, Plaza çatısındaki helikopter seni bekliyor';
+  ?'<b>Sol:</b> joystick · <b>Sağ:</b> kaydır = kamera · <b>ATEŞ:</b> hedefe kilitlenip ateş et · silah düğmesine <b>uzun bas</b> = silah çarkı<br><b>BİN/KULLAN:</b> araba, uçak, helikopter, mağaza · <b>👁</b> birinci şahıs · <b>⚡</b> özel yetenek · üstteki karakter düğmesi = karakter değiştir<br>Havaalanı hangarında gerçek jetler, şehrin doğusunda Roket Stadyumu seni bekliyor'
+  :'<b>WASD:</b> hareket · <b>Fare:</b> kamera · <b>Sol tık:</b> ateş · <b>Sağ tık:</b> nişan / dürbün · <b>Tab:</b> silah çarkı · <b>R:</b> şarjör · <b>V:</b> birinci şahıs<br><b>F:</b> bin / in / kullan · <b>Shift:</b> koş · <b>Boşluk:</b> zıpla · <b>K:</b> karakter değiştir · <b>B:</b> özel yetenek · <b>T:</b> telefon · <b>M:</b> harita · <b>P:</b> duraklat<br><b>Uçakta:</b> W/S burun · A/D yatış · Z/X istikamet · Shift/C gaz · G teker · V kokpit · F in ya da paraşütle atla';
 $('play').addEventListener('click',()=>{
   audio.init();audio.resume();
   if(isTouch){const el=document.documentElement;const rf=el.requestFullscreen||el.webkitRequestFullscreen;if(rf){try{const r=rf.call(el);if(r&&r.catch)r.catch(()=>{});}catch(e){}}}

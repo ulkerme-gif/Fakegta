@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1a1430">
-<title>Palmera Bay 2.0 — Açık Dünya</title>
+<title>PALMERA V — Üç Hayat, Tek Şehir</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
-<meta name="description" content="A 3D open-world browser game set in an original sunny coastal city with palm trees, a beach and a pier. Walk around and enter buildings like a store, gun shop, car dealer, garage, your home and a skyscraper with a rooftop helipad. Drive cars, fly helicopters, use weapons, escape police chases, buy and store vehicles, and play story missions from your phone. Low-poly retro look with day and night cycle, minimap and touch controls for tablets.">
+<meta name="description" content="PALMERA V: tarayıcıda çalışan, GTA V tarzı Türkçe açık dünya oyunu. Üç karakter arasında geçiş yap, gerçek uçuş fiziğiyle jet ve yolcu uçağı uçur, 3B silahlarla birinci ya da üçüncü şahıs oyna, Roket Stadyumu’nda araba futbolu oyna.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#fff}
@@ -104,10 +104,11 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="hud" class="hidden">
   <div id="mmwrap"><canvas id="mm"></canvas></div>
   <div id="stats">
-    <div id="toprow"><div id="clock" class="pill">17:00</div><button id="phoneBtn" class="hbtn">📱</button><button id="gfx" class="hbtn">⚙</button><button id="mute" class="hbtn" title="Ses" aria-label="Ses">🔊</button><button id="pauseBtn" class="hbtn" title="Duraklat" aria-label="Duraklat">Ⅱ</button></div>
+    <div id="toprow"><button id="trioChip" class="hbtn" title="Karakter değiştir (K)">🏎️ Can</button><div id="clock" class="pill">17:00</div><button id="phoneBtn" class="hbtn">📱</button><button id="gfx" class="hbtn">⚙</button><button id="mute" class="hbtn" title="Ses" aria-label="Ses">🔊</button><button id="bFP" class="hbtn" title="Birinci/üçüncü şahıs (V)" aria-label="Kamera">👁</button><button id="pauseBtn" class="hbtn" title="Duraklat" aria-label="Duraklat">Ⅱ</button></div>
     <div id="money">$0</div>
     <div id="hpwrap"><div id="hp"></div></div>
     <div id="arwrap" class="hidden"><div id="ar"></div></div>
+    <div id="abilrow"><button id="bAbil" class="hbtn" title="Özel yetenek (B)">⚡</button><div id="abilwrap"><div id="abil"></div></div></div>
     <div id="weap" class="pill"><span id="wname">Yumruk</span> <span id="wammo"></span></div>
     <div id="stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
     <div id="carinfo" class="pill hidden"><div id="speed">0 km/sa</div><div id="carhpwrap"><div id="carhp"></div></div></div>
@@ -118,8 +119,16 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div id="toast"></div>
   <div id="hint"></div>
   <div id="xhair"></div>
+  <div id="fpdot"></div>
   <div id="reticle"></div>
 </div>
+<div id="scope" class="hidden"><div class="scope-ring"></div></div>
+<div id="wheel" class="hidden"></div>
+<div id="trio" class="hidden"></div>
+<div id="stadhud" class="hidden"><span class="sb">SEN</span><b id="stadScore">0 - 0</b><span class="so">BOT</span><em id="stadTime">2:00</em></div>
+<div id="abilfx"></div>
+<div id="planehud" class="hidden"><div id="phName">Uçak</div><div class="phrow"><div class="phbox"><small>HIZ</small><b id="phSpd">0</b><small>km/sa</small></div><div class="phbox"><small>İRTİFA</small><b id="phAlt">0</b><small>m</small></div>
+<div class="phthr"><div id="phThr"></div></div><div class="phbox"><small>GAZ</small><b id="phThrTxt">0%</b><span id="phGear">TEKER ▼</span></div></div><div class="phhp"><div id="phHp"></div></div><div id="phStall" class="hidden">STALL</div></div>
 <div id="hurt"></div>
 <div id="notif"></div>
 <div id="phone" class="hidden"><div class="phtop"><span id="phTitle">Palmera</span><button id="phClose">✕</button></div><div id="phBody"></div></div>
@@ -133,19 +142,22 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
     <button class="tb" id="bEnter">BİN</button>
     <button class="tb" id="bAct">ZIPLA</button>
     <button class="tb" id="bRun">KOŞ</button>
+    <button class="tb hidden" id="bScope">🔭</button>
   </div>
 </div>
 <div id="title">
-  <h1>PALMERA BAY</h1>
-  <div class="sub">AÇIK DÜNYA · ARABALAR · POLİS · GÖREVLER</div>
+  <h1>PALMERA V</h1>
+  <div class="sub">ÜÇ HAYAT · TEK ŞEHİR · AÇIK DÜNYA</div>
   <button id="play" disabled>OYNA</button>
   <div id="bootStatus" role="status">Şehir yükleniyor…</div>
   <div id="controls"></div>
-  <div class="title-features">20 HİKÂYE GÖREVİ <span>•</span> 12 KEŞİF JETONU <span>•</span> GPS <span>•</span> 9 BAŞARIM</div>
+  <div class="title-features">3 KARAKTER <span>•</span> 10 GERÇEK UÇAK <span>•</span> 22 ARABA <span>•</span> 10 SİLAH <span>•</span> ROKET STADYUMU <span>•</span> 20 HİKÂYE GÖREVİ</div>
 </div>
 
-<div id="pausePanel" class="hidden" role="dialog" aria-label="Oyun duraklatıldı"><div class="pause-card"><div class="pause-kicker">PALMERA BAY / 2.0</div><h2>Duraklatıldı</h2><p id="pauseStats"></p><button id="resumeBtn" class="pause-primary">DEVAM ET</button><button id="pauseSave">Oyunu kaydet</button><button id="pauseMap">Haritayı aç</button><button id="pauseHome">Ana menüye dön</button><p id="pauseMessage" role="status"></p></div></div>
+<div id="pausePanel" class="hidden" role="dialog" aria-label="Oyun duraklatıldı"><div class="pause-card"><div class="pause-kicker">PALMERA V</div><h2>Duraklatıldı</h2><p id="pauseStats"></p><button id="resumeBtn" class="pause-primary">DEVAM ET</button><button id="pauseSave">Oyunu kaydet</button><button id="pauseMap">Haritayı aç</button><button id="pauseHome">Ana menüye dön</button><p id="pauseMessage" role="status"></p></div></div>
 <div id="bootError" class="hidden" role="alert"></div>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
+<script>window.GAME_VER=1;window.GAME_FILES=['core','gfx','assets','furniture','world','region','entities','gtahuman','carpack','game','weapons','arsenal','heli','garage','phone','story','story2','economy','expansion','newgame','gs_math','gs_aircraft','gs_physics','gs_nodes','aviation','stadium','trio','palmera','main'];window.GAME_WAIT_BEFORE='trio';</script>
 <script defer src="boot.js"></script>
 </body>
 </html>

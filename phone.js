@@ -38,8 +38,9 @@ function renderPhone(){
     addWeatherSettings(body);body.appendChild(phBtn('Yeni oyun (kaydı sil)','pbtn red',()=>{closePhone();askNewGame();}));
     body.appendChild(phBtn('‹ Geri','pbtn',back));return;}
   if(PH.screen==='help'){body.appendChild(el('div','ptext',isTouch
-    ?'Sol: joystick · Sağ: kaydır = kamera · ATEŞ: nişan alıp ateş et (en yakın hedefe kilitlenir) · Silah adı: silah değiştir · BİN/KULLAN: araç, helikopter, mağaza · Helikopter: YÜKSEL / ALÇAL · Nitrolu arabada: NİTRO'
-    :'WASD: hareket · Fare: kamera · Sol tık: ateş · Sağ tık: nişan · Q / tekerlek / 1-5: silah · R: şarjör · F: bin / in / kullan · Shift: koş · Boşluk: zıpla, el freni, yüksel · Shift: alçal · H: korna · N veya Shift (arabada): nitro · T: telefon'));
+    ?'Sol: joystick · Sağ: kaydır = kamera · ATEŞ: nişan alıp ateş et (en yakın hedefe kilitlenir) · Silah adı: silah değiştir, uzun bas: silah çarkı · 🔭: dürbün · 👁: birinci şahıs · ⚡: özel yetenek · üstteki karakter düğmesi: karakter değiştir · BİN/KULLAN: araç, uçak, helikopter, mağaza · Uçakta: joystick burun/yatış, GAZ+/GAZ−, TEKER, havada İN = paraşüt · Stadyumda: ZIPLA ve NİTRO'
+    :'WASD: hareket · Fare: kamera · Sol tık: ateş · Sağ tık: nişan / dürbün · Tab (basılı tut): silah çarkı · Q / tekerlek / 1-0: silah · R: şarjör · V: birinci şahıs · K: karakter · B: özel yetenek · F: bin / in / kullan · Shift: koş · Boşluk: zıpla, el freni, yüksel · H: korna · N veya Shift (arabada): nitro · T: telefon · Uçakta: W/S burun, A/D yatış, Z/X istikamet, Shift/C gaz, G teker, Boşluk fren, V kokpit, F in ya da paraşüt'));
+    body.appendChild(el('div','ptext','PALMERA V: Havaalanı hangarında 10 gerçek uçak (F-16, F-22, Su-57, A380…) satın al ya da kirala. Askerî jetleri çalarsan 4 yıldız! Şehrin doğusundaki Roket Stadyumu’nda arabanla 1v1 futbol oyna. Hileler uygulamasında gizli kodlar var.'));
     body.appendChild(el('div','ptext','İpuçları: Kıyı Modifiye’ye arabayla girersen boya, motor, nitro ve neon yaptırabilirsin. Emlak uygulamasından işletme al, her sabah para kazan. İşler uygulamasından taksi ve ambulans işi yap. Kıyı Burger ve Market canını doldurur. Şehrin doğusunda otoyol, çiftlik, havaalanı ve Kartal Dağı var. Garaja sürdüğün araba senin olur.'));
     body.appendChild(phBtn('‹ Geri','pbtn',back));return;}
 }

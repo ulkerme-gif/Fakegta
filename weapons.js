@@ -6,9 +6,15 @@ const WEAPONS={
   pistol:{name:'Tabanca',short:'TABANCA',dmg:30,rate:0.28,mag:12,spread:0.012,range:80,price:250,ammoPrice:40,ammoPack:24,snd:'pistol'},
   smg:{name:'Makineli',short:'MAKİNELİ',dmg:15,rate:0.085,mag:30,spread:0.035,range:70,price:700,ammoPrice:60,ammoPack:60,snd:'smg',two:true},
   shotgun:{name:'Pompalı',short:'POMPALI',dmg:12,pellets:7,rate:0.85,mag:6,spread:0.085,range:32,price:900,ammoPrice:60,ammoPack:16,snd:'shotgun',two:true},
-  rifle:{name:'Tüfek',short:'TÜFEK',dmg:26,rate:0.11,mag:30,spread:0.018,range:110,price:1600,ammoPrice:90,ammoPack:60,snd:'rifle',two:true},
+  rifle:{name:'Saldırı Tüfeği',short:'TÜFEK',dmg:26,rate:0.11,mag:30,spread:0.018,range:110,price:1600,ammoPrice:90,ammoPack:60,snd:'rifle',two:true},
+  knife:{name:'Bıçak',short:'BIÇAK',melee:true,dmg:48,rate:0.5,range:2.2,price:150},
+  heavy:{name:'Ağır Tabanca',short:'AĞIR TAB.',dmg:58,rate:0.42,mag:7,spread:0.008,range:95,price:650,ammoPrice:50,ammoPack:21,snd:'heavy'},
+  carbine:{name:'Karabina',short:'KARABİNA',dmg:24,rate:0.085,mag:30,spread:0.013,range:125,price:2400,ammoPrice:100,ammoPack:60,snd:'rifle',two:true},
+  sniper:{name:'Keskin Nişancı Tüfeği',short:'KESKİN',dmg:160,rate:1.35,mag:5,spread:0.0008,range:300,price:4800,ammoPrice:120,ammoPack:15,snd:'sniper',two:true,scope:true},
+  grenade:{name:'El Bombası',short:'BOMBA',thrown:true,dmg:0,rate:1.0,mag:1,spread:0,range:30,price:300,ammoPrice:300,ammoPack:3,snd:'pistol'},
 };
-const WORDER=['fist','pistol','smg','shotgun','rifle'];
+const WORDER=['fist','knife','pistol','heavy','smg','shotgun','rifle','carbine','sniper','grenade'];
+const isMelee=k=>!!(WEAPONS[k]&&WEAPONS[k].melee);
 const W={owned:{fist:true},ammo:{},mag:{},cur:'fist',cool:0,reloadT:0,trigger:false,aimHeld:false,aiming:false,aimYaw:0,target:null,heatCD:0,lastFire:0,punchT:0,gunMesh:null,hudT:0};
 (function(){try{const d=JSON.parse(localStorage.getItem('palmera_weapons')||'null');if(d){Object.assign(W.owned,d.owned||{});Object.assign(W.ammo,d.ammo||{});Object.assign(W.mag,d.mag||{});if(WORDER.includes(d.cur)&&W.owned[d.cur])W.cur=d.cur;}}catch(e){}})();
 function saveWeapons(){try{localStorage.setItem('palmera_weapons',JSON.stringify({owned:W.owned,ammo:W.ammo,mag:W.mag,cur:W.cur}));}catch(e){}}
@@ -28,14 +34,15 @@ function gunGeo(k){
 GUN_MAT.vertexColors=true;
 function attachGun(){
   if(W.gunMesh&&W.gunMesh.parent)W.gunMesh.parent.remove(W.gunMesh);W.gunMesh=null;
-  if(W.cur==='fist')return;W.gunMesh=new THREE.Mesh(gunGeo(W.cur),GUN_MAT);W.gunMesh.position.y=0.3;W.gunMesh.castShadow=true;player.hm.elbowR.add(W.gunMesh);
+  if(player.hm.isGLB){player.hm.setGun(W.cur==='fist'?null:W.cur);return;}
+  if(W.cur==='fist'||W.cur==='knife'||W.cur==='grenade')return;W.gunMesh=new THREE.Mesh(gunGeo(W.cur),GUN_MAT);W.gunMesh.position.y=0.3;W.gunMesh.castShadow=true;player.hm.elbowR.add(W.gunMesh);
 }
-function giveGun(p,k){const m=new THREE.Mesh(gunGeo(k||'pistol'),GUN_MAT);m.position.y=0.3;p.hm.elbowR.add(m);p.gun=k||'pistol';}
+function giveGun(p,k){if(p.hm.isGLB){p.hm.setGun(k||'pistol');p.gun=k||'pistol';return;}const m=new THREE.Mesh(gunGeo(k||'pistol'),GUN_MAT);m.position.y=0.3;p.hm.elbowR.add(m);p.gun=k||'pistol';}
 
 // ---- envanter
 function ownedList(){return WORDER.filter(k=>W.owned[k]);}
 function selectWeapon(k){if(!W.owned[k])return;W.cur=k;W.reloadT=0;attachGun();W.hudT=0;saveWeapons();}
-function cycleWeapon(d=1){if(player.car||player.heli)return;const l=ownedList();let i=l.indexOf(W.cur);i=(i+d+l.length)%l.length;selectWeapon(l[i]);if(l.length>1)audio.tone(700,0.04,'square',0.04);}
+function cycleWeapon(d=1){if(player.plane){planeToggleGear();return;}if(player.car||player.heli||player.chute)return;const l=ownedList();let i=l.indexOf(W.cur);i=(i+d+l.length)%l.length;selectWeapon(l[i]);if(l.length>1)audio.tone(700,0.04,'square',0.04);}
 function giveWeapon(k,ammo){W.owned[k]=true;W.ammo[k]=(W.ammo[k]||0)+ammo;if(!(W.mag[k]>0)){const t=Math.min(WEAPONS[k].mag,W.ammo[k]);W.mag[k]=t;W.ammo[k]-=t;}selectWeapon(k);}
 function startReload(){const wd=WEAPONS[W.cur];if(wd.melee||W.reloadT>0)return;if((W.mag[W.cur]||0)>=wd.mag||(W.ammo[W.cur]||0)<=0)return;W.reloadT=1.1;audio.tone(500,0.05,'square',0.04);}
 function finishReload(){const wd=WEAPONS[W.cur];if(wd.melee)return;const need=wd.mag-(W.mag[W.cur]||0),take=Math.min(need,W.ammo[W.cur]||0);W.mag[W.cur]=(W.mag[W.cur]||0)+take;W.ammo[W.cur]=(W.ammo[W.cur]||0)-take;audio.tone(900,0.05,'square',0.04);saveWeapons();W.hudT=0;}
@@ -85,10 +92,10 @@ function applyHit(r,dmg){
 }
 
 // ---- hedef seçimi (dokunmatik ve yardımlı nişan)
-function findTarget(range){
+function findTarget(range,minDot=0.78){
   const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw);let best=null,bs=-1e9;
   for(const p of peds){if(p.state==='dead'||p.state==='air')continue;const dx=p.x-player.x,dz=p.z-player.z,d=Math.hypot(dx,dz);if(d>range||d<0.6)continue;
-    const dot=(dx*fx+dz*fz)/d;if(dot<0.78)continue;let sc=dot*2-d/range;if(p.hostile||(p.isCop&&game.stars>0))sc+=0.7;
+    const dot=(dx*fx+dz*fz)/d;if(dot<minDot)continue;let sc=dot*2-d/range;if(p.hostile||(p.isCop&&game.stars>0))sc+=0.7;
     if(sc>bs&&losClear(player.x,player.y+1.5,player.z,p.x,p.y+1.2,p.z)){bs=sc;best=p;}}
   return best;
 }
@@ -97,33 +104,37 @@ function findTarget(range){
 function punch(){
   const fx=Math.sin(player.h),fz=Math.cos(player.h);let best=null,bd=1.9;
   for(const p of peds){if(p.state==='dead'||p.state==='air')continue;const dx=p.x-player.x,dz=p.z-player.z,d=Math.hypot(dx,dz);if(d<bd&&(dx*fx+dz*fz)/(d||1)>0.35){bd=d;best=p;}}
-  W.punchT=0.25;W.lastFire=now();
-  if(best){hurtPed(best,WEAPONS.fist.dmg,true);if(best.state!=='air'&&best.state!=='dead'){best.state='air';best.vy=3;best.vx=fx*4;best.vz=fz*4;best.spin=0;}audio.thud();if(best.isCop)game.heat=Math.max(game.heat,STAR_T[0]);}
+  W.punchT=0.25;W.lastFire=now();if(typeof onMeleeSwing==='function')onMeleeSwing();
+  if(best){hurtPed(best,WEAPONS[W.cur].dmg*(window.RAGE&&RAGE.on?2:1),true);if(best.state!=='air'&&best.state!=='dead'){best.state='air';best.vy=3;best.vx=fx*4;best.vz=fz*4;best.spin=0;}audio.thud();if(best.isCop)game.heat=Math.max(game.heat,STAR_T[0]);}
   else audio.noiseBurst(0.06,0.08,900);
 }
 function fireWeapon(){
   const wd=WEAPONS[W.cur];
   if(wd.melee){W.cool=wd.rate;punch();return;}
+  if(wd.thrown){if(throwGrenade())W.cool=wd.rate;return;}
   if((W.mag[W.cur]||0)<=0){if((W.ammo[W.cur]||0)>0)startReload();else{audio.tone(1800,0.03,'square',0.04);setHint(wd.name+' için mermi yok — Silahçı’dan alabilirsin',2);W.cool=0.4;}return;}
   W.mag[W.cur]--;W.cool=wd.rate;W.lastFire=now();W.hudT=0;
   const yaw=player.h,fx=Math.sin(yaw),fz=Math.cos(yaw),rx=-Math.cos(yaw),rz=Math.sin(yaw);
-  const mx=player.x+fx*0.75+rx*0.3,my=player.y+1.45,mz=player.z+fz*0.75+rz*0.3;
+  let mx=player.x+fx*0.75+rx*0.3,my=player.y+1.45,mz=player.z+fz*0.75+rz*0.3;
+  {const mw=muzzlePoint();if(mw){mx=mw.x;my=mw.y;mz=mw.z;}}
   let tx,ty,tz;
-  if(W.target){tx=W.target.x;ty=W.target.y+(W.target.state==='down'?0.3:1.2);tz=W.target.z;}
+  if(FP.on&&!W.target){camera.getWorldDirection(tmpV3);const r=rayHit(camera.position.x,camera.position.y,camera.position.z,tmpV3.x,tmpV3.y,tmpV3.z,wd.range+8);tx=r.x;ty=r.y;tz=r.z;}
+  else if(W.target){tx=W.target.x;ty=W.target.y+(W.target.state==='down'?0.3:1.2);tz=W.target.z;}
   else{camera.getWorldDirection(tmpV3);
     if(W.aimHeld&&!isTouch){const r=rayHit(camera.position.x,camera.position.y,camera.position.z,tmpV3.x,tmpV3.y,tmpV3.z,wd.range+8);tx=r.x;ty=r.y;tz=r.z;}
     else{const dy=clamp(tmpV3.y+0.12,-0.3,0.3);tx=mx+fx*wd.range;ty=my+dy*wd.range;tz=mz+fz*wd.range;}}
   let dx=tx-mx,dy=ty-my,dz=tz-mz;const l=Math.hypot(dx,dy,dz)||1;dx/=l;dy/=l;dz/=l;
   const n=wd.pellets||1;
   for(let i=0;i<n;i++){let ex=dx+MR(-1,1)*wd.spread,ey=dy+MR(-1,1)*wd.spread*0.6,ez=dz+MR(-1,1)*wd.spread;const el=Math.hypot(ex,ey,ez);ex/=el;ey/=el;ez/=el;
-    const r=rayHit(mx,my,mz,ex,ey,ez,wd.range);applyHit(r,wd.dmg);if(i<3)tracer(mx,my,mz,r.x,r.y,r.z);}
-  parts.emit('mflash',mx,my,mz);audio.gun(wd.snd,1);cam.shake=Math.max(cam.shake,W.cur==='shotgun'?0.18:0.05);
+    const r=rayHit(mx,my,mz,ex,ey,ez,wd.range);applyHit(r,wd.dmg*(r.kind==='ped'&&r.y>r.obj.y+1.5?1.6:1));if(i<3)tracer(mx,my,mz,r.x,r.y,r.z);}
+  parts.emit('mflash',mx,my,mz);audio.gun(wd.snd,1);cam.shake=Math.max(cam.shake,W.cur==='shotgun'||W.cur==='sniper'?0.18:0.05);FP.kick=Math.min(1,FP.kick+(W.cur==='sniper'?1:0.45));
   game.panicT=6;game.panicX=player.x;game.panicZ=player.z;
   if(W.heatCD<=0){for(const c of cars)if(c.role==='police'&&Math.hypot(c.x-player.x,c.z-player.z)<50){addHeat(1);W.heatCD=6;break;}if(W.heatCD<=0)for(const p of peds)if(p.isCop&&p.state!=='dead'&&Math.hypot(p.x-player.x,p.z-player.z)<40){addHeat(1);W.heatCD=6;break;}}
   if((W.mag[W.cur]||0)<=0&&(W.ammo[W.cur]||0)>0)startReload();
 }
 function poseArms(dt){
   if(player.car||player.heli||player.state!=='foot')return;const hm=player.hm;
+  if(hm.isGLB){let p=0;if(W.target){const t=W.target;p=Math.atan2(t.y+1.1-(player.y+1.45),Math.hypot(t.x-player.x,t.z-player.z));}else if(W.aiming||FP.on){camera.getWorldDirection(tmpV3);p=Math.asin(clamp(tmpV3.y,-1,1))+(FP.on?0:0.1);}hm.aimPitch+=(p-hm.aimPitch)*Math.min(1,dt*12);hm.st.shotAge=(now()-W.lastFire)/1000;hm.st.reloading=W.reloadT>0;return;}
   if(W.cur==='fist'){if(W.punchT>0){W.punchT-=dt;hm.armR.rotation.x=-1.5;hm.elbowR.rotation.x=0;}hm.armL.rotation.z=-0.07;return;}
   const two=WEAPONS[W.cur].two,recent=now()-W.lastFire<1100;
   if(W.aiming||recent){const kick=now()-W.lastFire<70?0.18:0;hm.armR.rotation.x=-1.5+kick;hm.elbowR.rotation.x=0;if(two){hm.armL.rotation.x=-1.32+kick;hm.armL.rotation.z=0.52;hm.elbowL.rotation.x=-0.35;}else hm.armL.rotation.z=-0.07;}
@@ -145,7 +156,7 @@ function npcFire(mx,my,mz,tx,ty,tz,d){
   const hit=Math.random()<ch;let ex=tx,ey=ty,ez=tz;if(!hit){ex+=MR(-2,2);ey+=MR(-0.5,1.5);ez+=MR(-2,2);}
   tracer(mx,my,mz,ex,ey,ez);parts.emit('mflash',mx,my,mz);
   const dist=Math.hypot(mx-camera.position.x,mz-camera.position.z);audio.gun('pistol',Math.max(0,0.8-dist/90));
-  if(hit){if(player.heli)player.heli.health-=MR(2,4);else if(player.car)player.car.health-=MR(3,6);else damagePlayer(MR(5,9));}
+  if(hit){if(player.plane)player.plane.health-=MR(1.5,3);else if(player.heli)player.heli.health-=MR(2,4);else if(player.car)player.car.health-=MR(3,6);else damagePlayer(MR(5,9));}
 }
 function policeCarShoot(c,dt,d){
   c.shootT=(c.shootT??MR(1,2))-dt;if(c.shootT>0)return;c.shootT=MR(1.1,1.8);
@@ -154,7 +165,7 @@ function policeCarShoot(c,dt,d){
 }
 const GANG_COLORS=()=>({skin:mpick(SKIN),shirt:0x1b1b1b,pants:0x2a2a2a,shoes:0x111111,hair:0x111111,cap:0xb3191f});
 function spawnHostile(x,z,k){
-  const p=new Ped(GANG_COLORS());p.x=x;p.z=z;p.y=groundY(x,z);p.homeX=x;p.homeZ=z;p.hostile=true;p.state='hostile';p.health=60;p.keep=true;p.speed=3.5;
+  const p=new Ped(GANG_COLORS(),'T',{tint:0xe8a0a0});p.x=x;p.z=z;p.y=groundY(x,z);p.homeX=x;p.homeZ=z;p.hostile=true;p.state='hostile';p.health=60;p.keep=true;p.speed=3.5;
   const [bi,bj]=blockAt(x,z);p.rect=perimRect(bi,bj);giveGun(p,k||'pistol');peds.push(p);return p;
 }
 function npcHostile(p,dt){
@@ -181,9 +192,9 @@ function updateWeaponPickups(dt){
 // ---- güncelleme + arayüz
 function updateWeaponHUD(force){
   W.hudT-=0.1;if(W.hudT>0&&!force)return;W.hudT=0.25;
-  const el=$('weap');if(player.car||player.heli){el.classList.add('hidden');return;}el.classList.remove('hidden');
-  const wd=WEAPONS[W.cur];$('wname').textContent=wd.name;$('wammo').textContent=wd.melee?'':(W.reloadT>0?'dolduruluyor…':`${W.mag[W.cur]||0} / ${W.ammo[W.cur]||0}`);
-  if(isTouch){const b=$('bWeap');if(b.textContent!==wd.short)b.textContent=wd.short;const f=$('bFire');const ft=wd.melee?'VUR':'ATEŞ';if(f.textContent!==ft)f.textContent=ft;}
+  const el=$('weap');if(player.car||player.heli||player.plane||player.chute){el.classList.add('hidden');return;}el.classList.remove('hidden');
+  const wd=WEAPONS[W.cur];$('wname').textContent=wd.name;$('wammo').textContent=wd.melee?'':wd.thrown?`× ${(W.mag[W.cur]||0)+(W.ammo[W.cur]||0)}`:(W.reloadT>0?'dolduruluyor…':`${W.mag[W.cur]||0} / ${W.ammo[W.cur]||0}`);
+  if(isTouch){const b=$('bWeap');if(b.textContent!==wd.short)b.textContent=wd.short;const f=$('bFire');const ft=wd.melee?'VUR':wd.thrown?'AT':'ATEŞ';if(f.textContent!==ft)f.textContent=ft;}
 }
 function updateReticle(){
   const r=$('reticle'),x=$('xhair');
@@ -199,11 +210,12 @@ function updateWeapons(dt){
   updateTracers(dt);updateWeaponPickups(dt);
   const canUse=game.state==='play'&&!player.car&&!player.heli&&player.state==='foot'&&!uiOpen()&&!game.fading;
   if(!canUse&&uiOpen())W.trigger=false;
-  W.aiming=canUse&&(W.aimHeld||W.trigger)&&W.cur!=='fist';
+  W.aiming=canUse&&(W.aimHeld||W.trigger)&&!isMelee(W.cur);
   W.target=null;
-  if(canUse&&W.cur!=='fist'&&W.trigger&&(isTouch||!W.aimHeld))W.target=findTarget(WEAPONS[W.cur].range);
+  if(canUse&&!isMelee(W.cur)&&!WEAPONS[W.cur].thrown&&W.trigger&&(isTouch||!W.aimHeld)&&!(FP.on&&!isTouch))W.target=findTarget(Math.min(WEAPONS[W.cur].range,FP.on?120:90),FP.on?0.985:0.78);
   W.aimYaw=W.target?Math.atan2(W.target.x-player.x,W.target.z-player.z):cam.yaw+Math.PI;
-  if(canUse&&W.cur==='fist'&&W.trigger)player.h+=angDiff(player.h,cam.yaw+Math.PI)*Math.min(1,dt*15);
-  if(canUse&&W.trigger&&W.cool<=0&&W.reloadT<=0&&(W.cur==='fist'||Math.abs(angDiff(player.h,W.aimYaw))<0.5))fireWeapon();
+  if(canUse&&(isMelee(W.cur)||WEAPONS[W.cur].thrown)&&W.trigger)player.h+=angDiff(player.h,cam.yaw+Math.PI)*Math.min(1,dt*15);
+  if(canUse&&W.trigger&&W.cool<=0&&W.reloadT<=0&&(isMelee(W.cur)||WEAPONS[W.cur].thrown||FP.on||Math.abs(angDiff(player.h,W.aimYaw))<0.5))fireWeapon();
+  if(W.trigger&&WEAPONS[W.cur].thrown)W.trigger=false;
   poseArms(dt);updateReticle();
 }

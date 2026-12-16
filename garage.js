@@ -34,8 +34,10 @@ function spend(p){if(player.money<p){menuMsg('Yeterli paran yok ($'+p.toLocaleSt
 // ---- silahçı
 function openGunShop(){
   const rows=[];
-  for(const k of ['pistol','smg','shotgun','rifle']){const wd=WEAPONS[k];
-    if(!W.owned[k])rows.push({name:wd.name,sub:`Hasar ${wd.dmg}${wd.pellets?' × '+wd.pellets:''} · Şarjör ${wd.mag} · ${wd.ammoPack} mermi dahil`,price:wd.price,btn:'SATIN AL',act:()=>{if(!spend(wd.price))return false;giveWeapon(k,wd.ammoPack);showToast(wd.name.toUpperCase(),'#ffd35c');return true;}});
+  for(const k of WORDER){if(k==='fist')continue;const wd=WEAPONS[k];
+    if(wd.melee){if(!W.owned[k])rows.push({name:wd.name,sub:`Yakın dövüş · Hasar ${wd.dmg}`,price:wd.price,btn:'SATIN AL',act:()=>{if(!spend(wd.price))return false;W.owned[k]=true;selectWeapon(k);showToast(wd.name.toUpperCase(),'#ffd35c');return true;}});continue;}
+    if(wd.thrown){rows.push({name:wd.name+' (3 adet)',sub:`Yarıçap 8 m · Sende ${(W.mag[k]||0)+(W.ammo[k]||0)}`,price:wd.price,btn:'AL',act:()=>{if(!spend(wd.price))return false;if(!W.owned[k])giveWeapon(k,3);else W.ammo[k]=(W.ammo[k]||0)+3;saveWeapons();W.hudT=0;return true;}});continue;}
+    if(!W.owned[k])rows.push({name:wd.name,sub:`Hasar ${wd.dmg}${wd.pellets?' × '+wd.pellets:''} · Şarjör ${wd.mag} · ${wd.ammoPack} mermi dahil${wd.scope?' · dürbünlü':''}`,price:wd.price,btn:'SATIN AL',act:()=>{if(!spend(wd.price))return false;giveWeapon(k,wd.ammoPack);showToast(wd.name.toUpperCase(),'#ffd35c');return true;}});
     else rows.push({name:wd.name+' mermisi',sub:`+${wd.ammoPack} mermi · Sende ${(W.ammo[k]||0)+(W.mag[k]||0)}`,price:wd.ammoPrice,btn:'MERMİ AL',act:()=>{if(!spend(wd.ammoPrice))return false;W.ammo[k]=(W.ammo[k]||0)+wd.ammoPack;if(W.cur===k&&!(W.mag[k]>0))startReload();saveWeapons();W.hudT=0;return true;}});}
   rows.push({name:'Zırh',sub:`Gelen hasarın çoğunu emer · Şu an %${Math.round(player.armor)}`,price:250,btn:'AL',disabled:player.armor>=99,act:()=>{if(!spend(250))return false;player.armor=100;return true;}});
   openMenu('SİLAHÇI',rows,{refresh:openGunShop});

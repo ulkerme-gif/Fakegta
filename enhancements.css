@@ -6,3 +6,42 @@ html,body{touch-action:auto;overscroll-behavior:none}#game,#touch,#joy,.tb{touch
 #phone{width:min(330px,94vw);max-height:min(650px,92dvh);border-color:#3c4861}#phBody{min-height:0}.papp{min-height:76px}.pmap{cursor:crosshair;touch-action:manipulation}button:focus-visible{outline:3px solid #76f5ff;outline-offset:2px}button{-webkit-tap-highlight-color:transparent}#pausePanel{position:fixed;inset:0;display:grid;place-items:center;background:#081020c9;backdrop-filter:blur(6px);z-index:20;padding:18px;overflow:auto}.pause-card{width:min(380px,100%);padding:25px;display:grid;gap:10px;background:#172236;border:1px solid #516078;border-radius:22px;box-shadow:0 24px 80px #0008}.pause-kicker{font-size:11px;letter-spacing:.2em;color:#76f5ff;font-weight:800}.pause-card h2{font-size:30px;margin:0 0 4px}.pause-card p{font-size:13px;color:#b9c8dc;line-height:1.5}.pause-card button{background:#2b3c55;border:1px solid #ffffff20;border-radius:10px;color:white;font:inherit;font-size:15px;font-weight:700;min-height:44px;cursor:pointer}.pause-card .pause-primary{background:linear-gradient(95deg,#f09959,#ee567e);border:0;color:#fff;font-weight:900}#bootError{position:fixed;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);width:min(480px,92vw);background:#2b1725;border:1px solid #fa718e;padding:22px;border-radius:16px;color:#fff;text-align:center;line-height:1.6}
 @media(max-width:650px){#mmwrap{width:108px;height:108px;left:8px;top:8px}#navhud{top:123px;left:8px;max-width:145px;padding:5px 7px}#stats{right:8px;top:8px;gap:3px}#stats .hbtn{min-width:30px;min-height:30px;padding:2px 5px;font-size:13px}#toprow{gap:3px}#clock{font-size:12px;padding:3px 6px}#money{font-size:23px}#hpwrap,#arwrap{width:125px}#stars{font-size:18px}#obj{top:147px;width:75vw;font-size:14px}#hint{font-size:13px;bottom:7px;width:65vw}#toast{font-size:23px}#joy{transform:scale(.85);transform-origin:center}#btns{transform:scale(.74);transform-origin:bottom right;right:8px;bottom:15px}#controls{font-size:12px;line-height:1.5;margin-top:14px}#play{padding:10px 35px;font-size:21px;margin-top:15px}#phone{right:3vw}.title-features{font-size:9px}}
 @media(max-height:500px) and (orientation:landscape){#title h1{font-size:clamp(36px,9vh,56px)}#title .sub{margin-top:5px}#play{margin-top:10px;padding:9px 36px;font-size:21px}#controls{margin-top:10px;line-height:1.35;font-size:12px}.title-features{margin-top:8px}#btns{transform:scale(.75);transform-origin:bottom right}#joy{transform:scale(.85)}#phone{max-height:96dvh}#pausePanel{align-items:start}.pause-card{padding:14px;gap:5px}}
+/* PALMERA V — silah çarkı, dürbün, birinci şahıs nişangâhı */
+#wheel{position:fixed;inset:0;z-index:12;background:radial-gradient(circle at 50% 50%,rgba(8,10,20,.55) 0,rgba(8,10,20,.78) 60%);touch-action:none}
+.wslot{position:absolute;transform:translate(-50%,-50%);width:96px;height:62px;border-radius:14px;border:2px solid #ffffff40;background:#141a2ccc;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:inherit;cursor:pointer;gap:2px}
+.wslot b{font-size:13px;letter-spacing:.04em}.wslot small{font-size:11px;color:#ffd35c}
+.wslot.on{border-color:#7dffa8}.wslot.sel,.wslot:hover{background:#ff9a5ae0;border-color:#fff;transform:translate(-50%,-50%) scale(1.08)}
+.wcenter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:18px;font-weight:900;text-align:center;text-shadow:0 2px 6px #000;max-width:160px}
+#scope{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(circle at 50% 50%,transparent 0,transparent 33vmin,#000 33.4vmin)}
+.scope-ring{position:absolute;left:50%;top:50%;width:66vmin;height:66vmin;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #111;box-shadow:inset 0 0 40px rgba(0,0,0,.6)}
+.scope-ring::before,.scope-ring::after{content:'';position:absolute;background:#111}
+.scope-ring::before{left:0;right:0;top:50%;height:2px;margin-top:-1px}.scope-ring::after{top:0;bottom:0;left:50%;width:2px;margin-left:-1px}
+#fpdot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #000a;display:none}
+#bScope{width:64px;height:64px;right:200px;bottom:110px;font-size:24px}
+#planehud{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:none;background:#0d1424cc;border:1px solid #76f5ff55;border-radius:14px;padding:8px 14px;min-width:300px;text-align:center;font-variant-numeric:tabular-nums;z-index:3}
+#phName{font-size:12px;letter-spacing:.08em;color:#76f5ff;font-weight:800}
+.phrow{display:flex;gap:12px;align-items:stretch;justify-content:center;margin-top:4px}
+.phbox{display:flex;flex-direction:column;align-items:center;min-width:64px}.phbox small{font-size:10px;opacity:.7;letter-spacing:.08em}.phbox b{font-size:22px;line-height:1.1}
+.phthr{width:12px;height:52px;border-radius:6px;background:#ffffff22;position:relative;overflow:hidden}#phThr{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,#7dffa8,#ffd35c,#ff6a3d)}
+#phGear{font-size:11px;font-weight:800;margin-top:2px}#phGear.warn{color:#ff6a6a}
+.phhp{height:5px;border-radius:3px;background:#ffffff22;margin-top:6px;overflow:hidden}#phHp{height:100%;width:100%;background:#5cc8ff}
+#phStall{position:absolute;top:-30px;left:50%;transform:translateX(-50%);background:#d23b3b;padding:2px 12px;border-radius:8px;font-weight:900;animation:fl .5s steps(2) infinite}
+@media(max-width:650px){#planehud{min-width:240px;padding:5px 10px;bottom:auto;top:60px}.phbox b{font-size:17px}}
+/* üç karakter */
+#trioChip{font-weight:800;border:2px solid #3ddc84;padding:3px 10px}
+#abilrow{display:flex;align-items:center;gap:6px}#bAbil{min-width:30px;min-height:26px;padding:0 6px}
+#abilwrap{width:132px;height:8px;border-radius:5px;background:rgba(0,0,0,.5);overflow:hidden;border:2px solid rgba(255,255,255,.55)}#abil{height:100%;width:100%;transition:width .2s}
+#abilfx{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;z-index:2}
+#trio{position:fixed;inset:0;z-index:14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle,#0c1222cc,#05070ef0);pointer-events:auto;padding:16px}
+.trio-row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.trio-card{--c:#fff;position:relative;width:190px;min-height:230px;border-radius:20px;border:3px solid color-mix(in srgb,var(--c) 55%,transparent);background:linear-gradient(170deg,#1a2238,#0d1220);color:#fff;font:inherit;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 12px;cursor:pointer;overflow:hidden;transition:transform .15s}
+.trio-card:hover{transform:translateY(-4px)}.trio-card.cur{border-color:var(--c);box-shadow:0 0 24px color-mix(in srgb,var(--c) 45%,transparent)}
+.trio-ava{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:36px;background:color-mix(in srgb,var(--c) 30%,#0000);border:2px solid var(--c)}
+.trio-card b{font-size:22px;letter-spacing:.04em}.trio-card small{font-size:12px;opacity:.8}.trio-card em{font-style:normal;font-size:13px;color:var(--c);font-weight:800}.trio-card span{font-size:11px;opacity:.7;margin-top:auto}
+.trio-card i{position:absolute;left:0;bottom:0;height:5px;background:var(--c)}
+.trio-note{font-size:13px;color:#cdd7e6}.trio-x{position:absolute;top:16px;right:16px}
+@media(max-width:650px){.trio-card{width:150px;min-height:190px;padding:10px 8px}.trio-ava{width:54px;height:54px;font-size:28px}.trio-card b{font-size:18px}#abilwrap{width:96px}}
+#stadhud{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#0d1424e0;border:2px solid #ffffff30;border-radius:16px;padding:6px 16px;z-index:3;pointer-events:none;font-variant-numeric:tabular-nums}
+#stadhud b{font-size:30px;font-weight:900;letter-spacing:.05em}#stadhud .sb{color:#5aa2ff;font-weight:900}#stadhud .so{color:#ff9a3d;font-weight:900}#stadhud em{font-style:normal;font-size:18px;color:#ffd35c;margin-left:8px;font-weight:800}
+.pcheat{width:100%;padding:12px;border-radius:12px;border:2px solid #3c4861;background:#0d1220;color:#fff;font:inherit;font-size:17px;letter-spacing:.08em;text-transform:uppercase}
+body:has(#planehud:not(.hidden)) #hint{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 112px)}
