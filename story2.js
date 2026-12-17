@@ -32,7 +32,7 @@ const SP2={
 };
 const RACE_CP=[0.2,0.4,0.6,0.8].map(f=>MTN_PTS[Math.floor((MTN_PTS.length-1)*f)]).concat([MTN_PTS[MTN_PTS.length-1]]);
 // zırhlı araç: sanayiden çıkıp Freight Bridge ile Downtown'a, Plaza'nın bankasına
-const ARMOR_ROUTE=cityRoute([[262,360],[440,358],[598,354],[650,316]]);
+const ARMOR_ROUTE=cityRoute([[262,360],[440,358],[598,354],[700,330],[804,299]]);
 const CARGO=(()=>{const P=SITES.airP,R=RWY,out=[];for(const [a,b] of [[-R.len*0.35,-R.hw-14],[-R.len*0.1,R.hw+12],[R.len*0.15,-R.hw-12],[R.len*0.32,R.hw+14],[R.len*0.05,-R.hw-20]]){const p=P(a,b);out.push([p.x,p.z]);}return out;})();
 const NIGHT_RINGS=[[600,500,24],[455,420,20],[430,560,18]].map(([u,v,y])=>({...A2W(u,v),y}));
 const AIR_BOX=(()=>{const P=SITES.airP,R=RWY,pts=[P(-R.len/2,-60),P(R.len/2,-60),P(-R.len/2,R.hw+110),P(R.len/2,R.hw+110)];return{x0:Math.min(...pts.map(p=>p.x)),x1:Math.max(...pts.map(p=>p.x)),z0:Math.min(...pts.map(p=>p.z)),z1:Math.max(...pts.map(p=>p.z))};})();
@@ -83,7 +83,7 @@ STORY_DEFS.push(
     {txt:(s)=>`Zırhlı aracı durdur · dayanıklılık %${Math.max(0,Math.round(s.truck.health/4.8))}`,arrows:(s)=>[s.truck],at:(s)=>s.truck,
       tick:(s,dt)=>{const t=s.truck;if(t.health>140){if(pathDrive(t,ARMOR_ROUTE,t.pk,1,15,4,dt))s.arrived=true;}else{t.input.thr=0;t.input.brake=true;}},
       check:(s)=>s.truck.health<=140,fail:(s)=>s.arrived&&'Zırhlı araç bankaya ulaştı!',
-      done:(s)=>{stopScript(s.truck);const t=s.truck;s.bags=[0,1,2].map(i=>propMesh('bag',t.x+Math.cos(i*2.1)*4,t.z+Math.sin(i*2.1)*4));addHeat(Math.max(0,STAR_T[2]-game.heat+1));talk([['Selin','Durdu! Çantaları al, polis yolda!']]);}},
+      done:(s)=>{stopScript(s.truck);const t=s.truck;s.bags=spotsAround(t,3,6).map(p=>propMesh('bag',p.x,p.z));addHeat(Math.max(0,STAR_T[2]-game.heat+1));talk([['Selin','Durdu! Çantaları al, polis yolda!']]);}},
     {txt:(s)=>`Para çantalarını al (${s.bags.filter(p=>p.got).length}/3)`,arrows:(s)=>leftOf(s.bags),tick:(s)=>collectNear(s.bags,2.5,'+ para çantası'),check:(s)=>s.bags.every(p=>p.got)},
     {txt:'Polisten kurtul',check:(s)=>game.stars===0&&s.stepT>2},
     {txt:'Parayı garajına götür',at:()=>INT.garage.door,check:()=>near(INT.garage.door,8),done:()=>talk([['Deniz','Doruk’un kasası hafifledi. Bu parayla ona karşı daha güçlüyüz.']])},
@@ -101,7 +101,7 @@ STORY_DEFS.push(
     {txt:(s)=>`Gri sedanı yok et · Palm Heights’a ${Math.max(0,Math.round((HW_PTS.length-1-(s.target.pk||0))*5))} m`,arrows:(s)=>[s.target],at:(s)=>s.target,
       tick:(s,dt)=>{for(const c of s.conv){if(c.burnt||c.health<=0)continue;if(pathDrive(c,HW_PTS,c.pk,1,21,3.8,dt)){c.input.thr=0;c.input.brake=true;c.arrived=true;}}},
       check:(s)=>s.target.health<=0||s.target.burnt,fail:(s)=>(s.target.arrived&&'Konvoy Palm Heights’a vardı!')||(Math.hypot(s.target.x-player.x,s.target.z-player.z)>750&&'Konvoyu kaybettin!'),
-      done:(s)=>{for(const c of s.conv)if(c!==s.target)stopScript(c);const t=s.target;s.brief=[propMesh('case',t.x+3,t.z+2)];talk([['Selin','Belge çantası yere düştü, al onu!']]);}},
+      done:(s)=>{for(const c of s.conv)if(c!==s.target)stopScript(c);const t=s.target;s.brief=spotsAround(t,1,5).map(p=>propMesh('case',p.x,p.z));talk([['Selin','Belge çantası yere düştü, al onu!']]);}},
     {txt:'Belge çantasını al',arrows:(s)=>leftOf(s.brief),tick:(s)=>collectNear(s.brief,2.5,'+ belgeler'),check:(s)=>s.brief.every(p=>p.got),done:()=>{addHeat(Math.max(0,STAR_T[1]-game.heat));}},
     {txt:'Polisten kurtul',check:(s)=>game.stars===0&&s.stepT>2},
     {txt:'Belgeleri Selin’e götür (Kıyı Burger)',at:()=>INT.burger.door,check:()=>near(INT.burger.door,7),done:()=>talk([['Selin','Bunlar altın değerinde! Doruk’un tüm rüşvet ağı burada.'],['Selin','Ama içinde bir isim daha var... Komiser Aslan bizi bekliyor olabilir.']])},
@@ -122,5 +122,5 @@ STORY_DEFS.push(
     {txt:'Doruk’un helikopterine bin',at:(s)=>s.hc,arrows:(s)=>[s.hc],check:(s)=>player.heli===s.hc,fail:(s)=>s.hc.burnt&&'Helikopter yandı!'},
     {txt:'Plaza’nın çatısına in',at:()=>INT.plaza.door,check:()=>{const hc=player.heli,b=INT.plaza.b;return hc&&hc.onGround&&hc.y>40&&hc.x>b.x0-2&&hc.x<b.x1+2&&hc.z>b.z0-2&&hc.z<b.z1+2;},fail:(s)=>s.hc.burnt&&'Helikopter düştü!',
       done:()=>talk([['Deniz','Plaza’nın çatısına bayrağımızı diktik!'],['Selin','Doruk’un dosyaları basında. Komiser Aslan tutuklandı.'],['Kaan','Metro Vice’ın yeni efsanesi sensin!'],['Ece','Helikopter artık senin. Garajına kaydettim.']])},
-  ],after:()=>{OWN.heli=true;saveOwn();showBig('METRO VICE EFSANESİ','#ffd35c',4.5);notify('Kemal Doruk’un helikopteri artık senin! Plajdaki heli pistinden ve Plaza’nın çatısından alabilirsin.');}},
+  ],after:()=>{OWN.heli=true;saveOwn();showBig('BÖLÜM 2 TAMAM','#ffd35c',4.5);notify('Kemal Doruk’un helikopteri artık senin! Plajdaki heli pistinden ve Plaza’nın çatısından alabilirsin.');}},
 );

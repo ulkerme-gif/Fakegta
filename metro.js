@@ -203,8 +203,8 @@ const MV=(()=>{
     if(contains(LI('airport'),x,z)||contains(LI('runway'),x,z))return districts[11];
     if(contains(LI('blackrock-prison'),x,z))return districts[12];
     const {u,v}=W2A(x,z);
-    if(v<127)return districts[1];if(v>594)return districts[10];if(v>434)return districts[9];if(u>1074)return districts[8];if(u>850)return v<237?districts[2]:districts[4];
-    if(contains(LI('mainland'),x,z))return districts[3];
+    // atlas bantları yalnızca anakarada geçerli; köprü ve suda en yakın semt
+    if(contains(LI('mainland'),x,z)){if(v<127)return districts[1];if(v>594)return districts[10];if(v>434)return districts[9];if(u>1074)return districts[8];if(u>850)return v<237?districts[2]:districts[4];return districts[3];}
     let pick=districts[3],bd=1e9;for(const d of districts){const e=dist(d,{x,z});if(e<bd){bd=e;pick=d;}}return pick;}
   const landmarks=[
     ['marina','Marina','marina',962,415],['safehouse','Westwood Safehouse','safehouse',236,213],['armory','Metro Armory','armory',1071,346],['police-hq','Police HQ','police',694,309],
@@ -248,11 +248,18 @@ const SDF=(()=>{
 })();
 // ---- Kuzey Tepeleri yükseltisi
 const HILLS=[{u:936,v:42,r:95,h:20},{u:610,v:56,r:110,h:14},{u:770,v:70,r:90,h:10},{u:1120,v:70,r:90,h:12}];
-function hillY(x,z){const {u,v}=W2A(x,z);if(v>128||u<445||u>1275)return 0;
+function hillN(x,z){const {u,v}=W2A(x,z);if(v>128||u<445||u>1275)return 0;
   const base=clamp((128-v)/58,0,1),bm=base*base*(3-2*base);if(bm<=0)return 0;
   let h=9;for(const k of HILLS){const dd=((u-k.u)**2+(v-k.v)**2)/(k.r*k.r);if(dd<4)h+=k.h*Math.exp(-dd*1.6);}
   h+=2.2*Math.sin(u*0.031+1.2)*Math.sin(v*0.05);
   const s=SDF.at(x,z),cf=clamp(-s/34,0,1);return h*bm*cf*cf*(3-2*cf);}
+// Tepelerde yol yüzeyi: her yolun kesiti düzdür (yükseklik orta çizgiden), yan yana/üst üste binen yollar ağırlıkla karışır,
+// yol bandının dışında doğal tepeye yumuşakça bağlanır (yarma/dolgu). Yol, kaldırım ve arazi aynı yüzeyi kullanır.
+function hillY(x,z){const v=z/MK+472,u=x/MK+640;if(v>134||u<438||u>1282)return 0;
+  const L=MV.local(x,z);let ws=0,hs=0,emin=1e9,band=0;
+  for(let i=0;i<L.length;i++){const sg=L[i],t=clamp((x-sg.a.x)*sg.dx+(z-sg.a.z)*sg.dz,0,sg.len),px=sg.a.x+sg.dx*t,pz=sg.a.z+sg.dz*t,e=Math.hypot(x-px,z-pz)-sg.hw,B=sg.sw+2.5;
+    if(e>B+13)continue;const w=(B+13-e)**4,rh=hillN(px,pz);ws+=w;hs+=w*rh;if(e-B<emin){emin=e-B;}}
+  if(ws<=0)return hillN(x,z);const rh=hs/ws;if(emin<=0)return rh;const k=clamp(emin/13,0,1);return lerp(rh,hillN(x,z),k*k*(3-2*k));}
 // ---- plaj bölgeleri (doğu kıyısı ve Palm Heights)
 function beachK(x,z){const {u,v}=W2A(x,z);if(u>1105&&v>150&&v<770)return 1;if(u>960&&v>735&&v<790)return clamp((u-960)/40,0,1);return 0;}
 // ---- zemin yüksekliği
@@ -267,10 +274,10 @@ function addFloor(x0,z0,x1,z1,y){const f={x0,z0,x1,z1,y};FLOORS.push(f);for(let 
 function floorAt(x,z){const a=FLOOR_GRID.get(Math.floor(x/32)*10007+Math.floor(z/32));if(!a)return null;for(const f of a)if(x>=f.x0&&x<=f.x1&&z>=f.z0&&z<=f.z1)return f;return null;}
 function groundY(x,z){
   if(onPier(x,z))return pierY(x);
+  const ei=MV.edgeInfo(x,z),e=ei.e,s=ei.s,h=s?hillY(x,z):0;
+  if(e<=0)return h;
   const f=floorAt(x,z);if(f)return f.y;
-  const ei=MV.edgeInfo(x,z),h=ei.s?hillY(x,z):0;
-  if(ei.e<=0)return h;
-  if(ei.s&&ei.e<=ei.s.sw&&(ei.s.bridge||SDF.at(x,z)<0.5))return h+0.25;
+  if(s&&e<=s.sw&&(s.bridge||SDF.at(x,z)<0.5))return h+0.25;
   return terrainY(x,z);}
 function isWater(x,z){return SDF.at(x,z)>0.6&&!onPier(x,z);}
 const WATER_Y=-0.45;
@@ -373,7 +380,7 @@ const PLAN=(()=>{
       for(let k=0;k<3;k++){const f=1-k*0.25,w=RR(S.w[0],S.w[1])*f,d=RR(S.d[0],S.d[1])*f;const r={x0:px-w/2,x1:px+w/2,z0:pz-d/2,z1:pz+d/2};
         if(valid(r,S.set+1,S.gap*0.5)){const ei=MV.nearestRoad(px,pz).segment;const nx=px-MV.proj(ei,px,pz).x,nz=pz-MV.proj(ei,px,pz).z;const front=Math.abs(nx)>Math.abs(nz)?(nx>0?'W':'E'):(nz>0?'N':'S');pushLot(r,st,front,{inner:true});break;}}}}
   // ---- ağaçlar, palmiyeler, sokak eşyaları
-  function freeSpot(x,z,r){return SDF.at(x,z)<-1.5&&!overlaps({x0:x-r,x1:x+r,z0:z-r,z1:z+r},0.3)&&MV.edgeInfo(x,z).e>r+0.3&&!inRunway(x,z,50);}
+  function freeSpot(x,z,r){if(SDF.at(x,z)>=-1.5||inRunway(x,z,50))return false;const ei=MV.edgeInfo(x,z);if(ei.s&&ei.e<ei.s.sw+r+0.2)return false;return !overlaps({x0:x-r,x1:x+r,z0:z-r,z1:z+r},0.3);}
   function greenery(skip){
     for(let x=MAPB.x0;x<MAPB.x1;x+=9)for(let z=MAPB.z0;z<MAPB.z1;z+=9){const px=x+RR(-4,4),pz=z+RR(-4,4);if(SDF.at(px,pz)>-3)continue;const st=styleAt(px,pz);if(skip(px,pz,st,true))continue;
       const e=MV.edgeInfo(px,pz);const dens={park:0.55,hills:0.5,residential:0.3,estate:0.42,beach:0.06,deco:0.12,italy:0.05,oldtown:0.07,downtown:0.04,industrial:0.04,docks:0.02,airport:0.05,prison:0.02}[st]??0.1;
@@ -390,7 +397,7 @@ const PLAN=(()=>{
           const st=styleAt(p.x,p.z),y=hillY(p.x,p.z);
           if(far(p.x,p.z,24)&&(side===sideBase||s.hw>7)){lamps.push({x:p.x,z:p.z,rot:face,y:y+0.25});used.push(p);continue;}
           if(s.bridge)continue;
-          const q=segPoint(s,t/s.len,side*(s.hw+s.sw-0.9));if(MV.onRoad(q.x,q.z,0.2))continue;
+          const q=segPoint(s,t/s.len,side*(s.hw+s.sw-0.45));if(MV.onRoad(q.x,q.z,0.2)||MV.edgeInfo(q.x,q.z).e<s.sw-0.7)continue;
           const busy=st==='downtown'||st==='italy'||st==='oldtown'||st==='beach'||st==='deco';const r=rnd();
           if((st==='beach'||st==='deco'||(st==='residential'&&s.hw>7))&&r<0.35&&far(q.x,q.z,10)){palms.push({x:q.x,z:q.z,h:RR(8,12),y:y+0.25,street:true});used.push(q);}
           else if(busy&&r<0.22)benches.push({x:q.x,z:q.z,r:face+Math.PI,y:y+0.25});
@@ -424,7 +431,10 @@ const SITES=(()=>{
   S.int={};
   for(const [id,u,v,w,d,o] of INT_SPEC){const p=at(u,v);const r=PLAN.placeAtRoad(p.x,p.z,w,d,Object.assign({tag:id},o));S.int[id]=r;}
   // villa bahçesi (havuz ve iki ev) villanın arkasında
-  {const v=S.int.villa;if(v){const n={W:[1,0],E:[-1,0],N:[0,1],S:[0,-1]}[v.side];const cx=(v.x0+v.x1)/2+n[0]*30,cz=(v.z0+v.z1)/2+n[1]*30;S.villaYard={x0:cx-20,x1:cx+20,z0:cz-14,z1:cz+14};PLAN.reserve(S.villaYard.x0,S.villaYard.z0,S.villaYard.x1,S.villaYard.z1,'yard');}}
+  {const v=S.int.villa;if(v){const n={W:[1,0],E:[-1,0],N:[0,1],S:[0,-1]}[v.side],cx0=(v.x0+v.x1)/2,cz0=(v.z0+v.z1)/2;
+    // bahçe villanın arkasında ya da yanında; yola ve başka binaya taşmamalı
+    for(const [ax,az,d] of [[n[0],n[1],30],[n[1],n[0],32],[-n[1],-n[0],32],[n[0],n[1],36]]){const cx=cx0+ax*d,cz=cz0+az*d,r={x0:cx-20,x1:cx+20,z0:cz-14,z1:cz+14};
+      if(PLAN.valid(r,1.5,0.5,2)){S.villaYard=r;PLAN.reserve(r.x0,r.z0,r.x1,r.z1,'yard');break;}}}}
   // ---- havalimanı
   {const R=RWY,ux=R.dx,uz=R.dz,nx=uz,nz=-ux;// n: pistin kuzeyine (terminal tarafı)
    const P=(a,b)=>({x:R.cx+ux*a+nx*b,z:R.cz+uz*a+nz*b});S.airP=P;

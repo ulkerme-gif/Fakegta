@@ -45,7 +45,7 @@ const SIDE_N={W:[-1,0],E:[1,0],N:[0,-1],S:[0,1]};
   }
   // ---- benzinlik
   if(GAS.r){const r=GAS.r,gy=0,n=SIDE_N[r.side],cx=GAS.x,cz=GAS.z,alongX=!n[0];// pompalar yola paralel
-    flatQ(RCH.roof,r.x0,r.z0,r.x1,r.z1,0.04,C(0x9a9a96),4);addFloor(r.x0,r.z0,r.x1,r.z1,0.05);
+    rBox(r.x0,-1.4,r.z0,r.x1,0.05,r.z1,0x9a9a96);addFloor(r.x0,r.z0,r.x1,r.z1,0.05);
     const ax=alongX?1:0,az=alongX?0:1,bx=n[0],bz=n[1];// a: yola paralel, b: yola dik (dışarı)
     const Pq=(a,b)=>({x:cx+ax*a-bx*b,z:cz+az*a-bz*b});// b>0: yoldan uzağa
     const c0=Pq(-14,-6),c1=Pq(14,6);rBox(c0.x,gy+5.2,c0.z,c1.x,gy+6.0,c1.z,0xffffff);
@@ -68,17 +68,18 @@ const SIDE_N={W:[-1,0],E:[1,0],N:[0,-1],S:[0,1]};
     for(const [a,b,c,d] of [[r.x0,r.z0,r.x1,r.z0],[r.x0,r.z1,r.x1,r.z1],[r.x0,r.z0,r.x0,r.z1],[r.x1,r.z0,r.x1,r.z1]]){const L=Math.hypot(c-a,d-b);for(let t=0;t<=L;t+=3){const x=a+(c-a)*t/L,z=b+(d-b)*t/L;const front=(r.side==='N'&&b===r.z0&&d===r.z0)||(r.side==='S'&&b===r.z1&&d===r.z1)||(r.side==='W'&&a===r.x0&&c===r.x0)||(r.side==='E'&&a===r.x1&&c===r.x1);
         if(front&&Math.abs((r.side==='N'||r.side==='S')?x-FARM.x:z-FARM.z)<7)continue;rBox(x-0.05,0,z-0.05,x+0.05,2.2,z+0.05,0x8a8f96);}}
     RLANDMARKS.push({sign:'KIZIL AKREP LOJİSTİK',bg:'#7a1f1f',x:FARM.x+n[0]*(n[0]?14.2:0),y:5.5,z:FARM.z+n[1]*(n[1]?9.2:0),rot:Math.atan2(n[0],n[1]),w:12});}
-  // ---- Fener Tepesi: anten, seyir terası ve deniz feneri
-  {const y=hillY(SUMMIT.x,SUMMIT.z),sx=SUMMIT.x,sz=SUMMIT.z;flatQ(RCH.roof,sx-22,sz-22,sx+22,sz+22,y+0.06,C(0xa8a49c),4);addFloor(sx-22,sz-22,sx+22,sz+22,y+0.06);
-    const ox=MV.onRoad(sx+12,sz-12,2)?-12:12;
-    for(let s=0;s<8;s++){const h0=s*5,w=2.6-s*0.25,c=s%2?0xd23b3b:0xf2f2f0;rBox(sx+ox-w,y+h0,sz-12-w,sx+ox+w,y+h0+5,sz-12+w,c,s===0);}
-    // fener
-    const fx=sx-ox,fz=sz-12;const lh=new THREE.Mesh(new THREE.CylinderGeometry(2.2,3,18,14),new THREE.MeshLambertMaterial({color:0xf4f1ea}));lh.position.set(fx,y+9,fz);lh.castShadow=true;scene.add(lh);circCol(fx,fz,3);
-    const top=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,3,14),new THREE.MeshLambertMaterial({color:0xfff2b0,emissive:0xffd25a,emissiveIntensity:0.6}));top.position.set(fx,y+19.5,fz);scene.add(top);
-    const cap=new THREE.Mesh(new THREE.ConeGeometry(3,3,14),new THREE.MeshLambertMaterial({color:0xd23b3b}));cap.position.set(fx,y+22.5,fz);scene.add(cap);glowStatic([[fx,y+19.5,fz,1,0.85,0.5,14]]);
-    rBox(sx-8,y,sz+6,sx+2,y+4,sz+14,0xdedad2,true);gable(sx-8,sz+6,sx+2,sz+14,y+4,2.2,0x6b4a33);
-    for(let k=0;k<16;k++){const a=k/16*Math.PI*2,r=21,x=sx+Math.cos(a)*r,z=sz+Math.sin(a)*r;if(MV.onRoad(x,z,1))continue;rBox(x-0.1,y,z-0.1,x+0.1,y+1.0,z+0.1,0x8a8f96);}
-    RLANDMARKS.push({sign:'FENER TEPESİ',bg:'#2c3e50',x:sx-3,y:y+5.4,z:sz+14.1,rot:0,w:8});}
+  // ---- Fener Tepesi: anten, deniz feneri ve seyir evi (yol dışında boş yerlere, kendi zemin yüksekliklerine)
+  {const sx=SUMMIT.x,sz=SUMMIT.z,used=[];
+    const free=(half,minR)=>{for(let r=minR;r<60;r+=3)for(let k=0;k<24;k++){const a=k/24*Math.PI*2+r*0.1,x=sx+Math.cos(a)*r,z=sz+Math.sin(a)*r;let ok=SDF.at(x,z)<-half-3;
+        for(const [dx,dz] of [[0,0],[-half,-half],[half,-half],[-half,half],[half,half]]){const ei=MV.edgeInfo(x+dx,z+dz);if(ei.s&&ei.e<ei.s.sw+1.5)ok=false;}
+        if(!ok||used.some(u=>Math.hypot(u.x-x,u.z-z)<u.h+half+3))continue;used.push({x,z,h:half});return {x,z,y:hillY(x,z)};}return null;};
+    const an=free(3,8);if(an){const {x,z,y}=an;for(let s=0;s<8;s++){const h0=s*5,w=2.6-s*0.25,c=s%2?0xd23b3b:0xf2f2f0;rBox(x-w,y+h0-(s?0:2),z-w,x+w,y+h0+5,z+w,c,s===0);}}
+    const lf=free(4,10);if(lf){const {x:fx,z:fz,y}=lf;const lh=new THREE.Mesh(new THREE.CylinderGeometry(2.2,3,20,14),new THREE.MeshLambertMaterial({color:0xf4f1ea}));lh.position.set(fx,y+8,fz);lh.castShadow=true;scene.add(lh);circCol(fx,fz,3);
+      const top=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,3,14),new THREE.MeshLambertMaterial({color:0xfff2b0,emissive:0xffd25a,emissiveIntensity:0.6}));top.position.set(fx,y+19.5,fz);scene.add(top);
+      const cap=new THREE.Mesh(new THREE.ConeGeometry(3,3,14),new THREE.MeshLambertMaterial({color:0xd23b3b}));cap.position.set(fx,y+22.5,fz);scene.add(cap);glowStatic([[fx,y+19.5,fz,1,0.85,0.5,14]]);}
+    const hs=free(6,12);if(hs){const {x,z,y}=hs;rBox(x-5,y-2,z-4,x+5,y+4,z+4,0xdedad2,true);gable(x-5,z-4,x+5,z+4,y+4,2.2,0x6b4a33);footprints.push([x-5,z-4,x+5,z+4]);RLANDMARKS.push({sign:'FENER TEPESİ',bg:'#2c3e50',x:x,y:y+1.6,z:z+4.1,rot:0,w:8});}
+    for(let k=0;k<24;k++){const a=k/24*Math.PI*2,x=sx+Math.cos(a)*24,z=sz+Math.sin(a)*24;if(MV.edgeInfo(x,z).e<1.5||SDF.at(x,z)>-1)continue;const y=hillY(x,z);rBox(x-0.1,y-0.5,z-0.1,x+0.1,y+1.0,z+0.1,0x8a8f96);}
+  }
   // ---- Blackrock Cezaevi
   {const a=A2W(570,834),b=A2W(697,874),x0=a.x,z0=a.z,x1=b.x,z1=b.z,gate=A2W(634,834).x,H=7.5,wc=0x8a8d8f;
     const lane=MV.roads.find(r=>r.name==='Blackrock Gate');
@@ -110,18 +111,23 @@ const SIDE_N={W:[-1,0],E:[1,0],N:[0,-1],S:[0,1]};
 // ---- yol boyunca giden betikli arabalar (hikâye)
 function pathDrive(c,pts,i,dir,spd,lane,dt){
   const n=pts.length;let k=c.pk??i;const look=6;
-  for(let s=0;s<8;s++){const nk=k+dir;if(nk<0||nk>=n)break;if(Math.hypot(pts[nk].x-c.x,pts[nk].z-c.z)<Math.hypot(pts[k].x-c.x,pts[k].z-c.z))k=nk;else break;}
+  {let bd=Math.hypot(pts[k].x-c.x,pts[k].z-c.z);for(let j=k+dir,m=0;m<14&&j>=0&&j<n;j+=dir,m++){const d=Math.hypot(pts[j].x-c.x,pts[j].z-c.z);if(d<bd){bd=d;k=j;}}}
   c.pk=k;const tk=clamp(k+dir*look,0,n-1),a=pts[Math.max(0,tk-1)],b=pts[Math.min(n-1,tk+1)];let tx=(b.x-a.x)*dir,tz=(b.z-a.z)*dir;const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
-  const gx=pts[tk].x-tz*lane,gz=pts[tk].z+tx*lane;const want=Math.atan2(gx-c.x,gz-c.z),d=angDiff(c.h,want);
+  if(c._dgT>0)c._dgT-=dt;const ln=lane-(c._dgT>0?3.2:0),gx=pts[tk].x-tz*ln,gz=pts[tk].z+tx*ln;const want=Math.atan2(gx-c.x,gz-c.z),d=angDiff(c.h,want);
   c.input.steer=clamp(-d*2.2,-1,1);const sp=c.speed,curve=Math.abs(d)>0.35?0.6:1;let blocked=false;
-  for(const o of cars){if(o===c)continue;const dx=o.x-c.x,dz=o.z-c.z,fwd=dx*Math.sin(c.h)+dz*Math.cos(c.h),lat=Math.abs(dx*Math.cos(c.h)-dz*Math.sin(c.h));if(fwd>0&&fwd<14&&lat<2.6){blocked=true;break;}}
+  let bo=null;for(const o of cars){if(o===c)continue;const dx=o.x-c.x,dz=o.z-c.z;if(dx*dx+dz*dz>200)continue;const fwd=dx*Math.sin(c.h)+dz*Math.cos(c.h),lat=Math.abs(dx*Math.cos(c.h)-dz*Math.sin(c.h)),still=Math.abs(o.speed)<1&&o!==player.car;if(fwd>0&&fwd<14&&lat<(still?1.9:2.5)){blocked=true;bo=still?o:null;break;}}
+  // duran bir araç yolu kesiyorsa bir süre sonra yanından dolaş
+  if(bo&&!(c._dgT>0)){c._bt=(c._bt||0)+dt;if(c._bt>1.4){c._dgT=2.6;c._bt=0;}}else if(!bo)c._bt=0;if(c._dgT>0&&bo)blocked=false;
   if(!blocked&&player.state==='foot'&&!player.car){const dx=player.x-c.x,dz=player.z-c.z,fwd=dx*Math.sin(c.h)+dz*Math.cos(c.h),lat=Math.abs(dx*Math.cos(c.h)-dz*Math.sin(c.h));if(fwd>0&&fwd<10&&lat<2)blocked=true;}
   c.input.brake=blocked&&sp>1;c.input.thr=blocked?0:(sp<spd*curve?1:0);c.input.hb=false;
   return k===(dir>0?n-1:0)||(dir>0?k>=n-3:k<=2);
 }
 // bir yol hattının yoğunlaştırılmış noktaları (aynı adlı parçalar zincir sırasıyla)
 function roadLine(name){const L=MV.lines.find(l=>l.name===name);if(!L)return[];const out=[];for(let i=0;i<L.pts.length-1;i++){const a=L.pts[i],b=L.pts[i+1],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/5));for(let k=0;k<n;k++)out.push({x:a.x+(b.x-a.x)*k/n,z:a.z+(b.z-a.z)*k/n});}out.push(L.pts[L.pts.length-1]);return out;}
-function routePts(...wp){let out=[];for(let i=0;i<wp.length-1;i++){const r=MV.route(wp[i],wp[i+1]);if(out.length)r.shift();out=out.concat(r);}
+// rota içindeki geri dönüş sivri uçlarını sil (yol dışındaki ara noktaya gidip geri dönme)
+function despike(pts){const o=[];for(const p of pts){o.push(p);while(o.length>=3){const a=o[o.length-3],b=o[o.length-2],c=o[o.length-1],abx=b.x-a.x,abz=b.z-a.z,bcx=c.x-b.x,bcz=c.z-b.z,la=Math.hypot(abx,abz),lb=Math.hypot(bcx,bcz);
+  if(la<0.05){o.splice(o.length-2,1);continue;}if(lb<0.05){o.pop();continue;}if((abx*bcx+abz*bcz)/(la*lb)<-0.8){o.splice(o.length-2,1);continue;}break;}}return o;}
+function routePts(...wp){let out=[];for(let i=0;i<wp.length-1;i++){const r=MV.route(wp[i],wp[i+1]);if(out.length)r.shift();out=out.concat(r);}out=despike(out);
   const d=[];for(let i=0;i<out.length-1;i++){const a=out[i],b=out[i+1],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/5));for(let k=0;k<n;k++)d.push({x:a.x+(b.x-a.x)*k/n,z:a.z+(b.z-a.z)*k/n});}if(out.length)d.push(out[out.length-1]);return d;}
 function updateRegion(dt){updateDCull(dt);const t=now()/1000;for(const b of BOATS){b.g.position.y=WATER_Y+Math.sin(t*0.9+b.ph)*0.12;b.g.rotation.z=Math.sin(t*0.7+b.ph)*0.03;}}
 function drawRegionMinimap(g,X,Z,k){}

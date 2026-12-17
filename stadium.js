@@ -60,7 +60,7 @@ function startStadium(){
   const S=STADIUM;if(S.active)return;const c=player.car;
   if(!c||c.geo.bike){setHint('Maça bir arabayla girmelisin (motosiklet olmaz)',2.5);return;}
   if(game.stars>0){setHint('Polis peşindeyken stadyuma giremezsin',2.5);return;}
-  if(story.active||mission.active||JOB.kind){setHint('Önce mevcut görevi bitir',2.5);return;}
+  const sst=story.active&&story.active.def.steps[story.active.step];if((story.active&&!(sst&&sst.stadium))||mission.active||JOB.kind){setHint('Önce mevcut görevi bitir',2.5);return;}
   fade(()=>{
     S.active=true;S.score=[0,0];S.t=120;S.goalT=0;S.car=c;S.saved={max:c.T.max,acc:c.T.acc,nitro:c.mods.nitro,health:c.health};
     c.T.max=Math.min(c.T.max,32);c.T.acc=Math.max(c.T.acc,18);c.mods.nitro=1;c.health=100;
@@ -72,7 +72,7 @@ function startStadium(){
 }
 function endStadium(forfeit){
   const S=STADIUM;if(!S.active)return;S.active=false;
-  const [a,b]=S.score;let msg,pay=0;
+  const [a,b]=S.score;let msg,pay=0;S.last={a,b,forfeit:!!forfeit,t:now()};
   if(forfeit){msg='MAÇ BIRAKILDI';}else if(a>b){pay=1500+a*250;msg='KAZANDIN!';}else if(a===b){pay=400;msg='BERABERE';}else msg='KAYBETTİN';
   if(pay){player.money+=pay;save();showToast('+$'+pay,'#7dffa8');}showBig(msg);notify(`Roket Stadyumu: ${a} - ${b}${pay?' · +$'+pay:''}`);
   const c=S.car;if(c&&S.saved){c.T.max=S.saved.max;c.T.acc=S.saved.acc;c.mods.nitro=S.saved.nitro;c.jy=0;c.jvy=0;}

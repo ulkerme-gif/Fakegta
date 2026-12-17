@@ -486,7 +486,6 @@ function applyQuality(){const q=QUALITY[qLevel];renderer.setPixelRatio(Math.min(
 // ================= CAMERA =================
 const camPos=new THREE.Vector3(),camTgt=new THREE.Vector3();
 function updateCamera(dt){
-  if(window.DBGCAM){const d=window.DBGCAM;camera.position.set(d[0],d[1],d[2]);camera.lookAt(d[3],d[4],d[5]);return;}
   if(game.state!=='title'&&FP.active()){FP._hid=true;fpCamera(dt);return;}
   if(FP._hid){FP._hid=false;if(!player.car&&!player.heli&&!player.plane)player.hm.g.visible=true;}
   if(game.state!=='title'&&player.plane){planeCamera(dt);return;}

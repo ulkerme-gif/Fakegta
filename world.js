@@ -146,7 +146,7 @@ const CHAINS=[];
       // gönye: bitişik iki parçanın normallerinin ortalaması
       let nx=-tz,nz=tx,f=1;if(i>0&&i<P.length-1){const ax=P[i].x-P[i-1].x,az=P[i].z-P[i-1].z,al=Math.hypot(ax,az)||1,bx=P[i+1].x-P[i].x,bz=P[i+1].z-P[i].z,bl=Math.hypot(bx,bz)||1;
         const n1x=-az/al,n1z=ax/al,n2x=-bz/bl,n2z=bx/bl;nx=n1x+n2x;nz=n1z+n2z;const nl=Math.hypot(nx,nz)||1;nx/=nl;nz/=nl;f=Math.min(1.6,1/Math.max(0.3,nx*n1x+nz*n1z));}
-      P[i].nx=nx*f;P[i].nz=nz*f;P[i].tx=tx;P[i].tz=tz;P[i].h=hillY(P[i].x,P[i].z);}
+      P[i].nx=nx*f;P[i].nz=nz*f;P[i].tx=tx;P[i].tz=tz;P[i].h=hillY(P[i].x,P[i].z);if(P[i].h>0.01)ch.hilly=true;}
     // yay uzunluğu
     let acc=0;P[0].s=0;for(let i=1;i<P.length;i++){acc+=Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z);P[i].s=acc;}ch.len=acc;
     CHAINS.push(ch);}
@@ -154,7 +154,7 @@ const CHAINS=[];
 // zincir üzerinde s noktasında, merkezden 'off' kadar sağda (yön a→b)
 function chainAt(ch,s,off){const P=ch.pts;s=clamp(s,0,ch.len);let i=1;while(i<P.length-1&&P[i].s<s)i++;const a=P[i-1],b=P[i],L=(b.s-a.s)||1,t=clamp((s-a.s)/L,0,1);
   const x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,nx=a.nx+(b.nx-a.nx)*t,nz=a.nz+(b.nz-a.nz)*t,hw=a.hw+(b.hw-a.hw)*t,h=a.h+(b.h-a.h)*t;
-  const o=typeof off==='function'?off(hw):off;return{x:x+nx*o,z:z+nz*o,h,hw,tx:a.tx+(b.tx-a.tx)*t,tz:a.tz+(b.tz-a.tz)*t};}
+  const o=typeof off==='function'?off(hw):off,X=x+nx*o,Z=z+nz*o;return{x:X,z:Z,h:ch.hilly?hillY(X,Z):h,hw,tx:a.tx+(b.tx-a.tx)*t,tz:a.tz+(b.tz-a.tz)*t};}
 function insideOther(ch,x,z,m){const L=MV.local(x,z);for(let i=0;i<L.length;i++){const s=L[i];if(s.chain===ch)continue;if(MV.segDist(s,x,z)<=s.hw+m)return true;}return false;}
 // bir çizgi boyunca geçerli aralıklar (kesişim noktaları ikiye bölmeyle bulunur)
 function runs(ch,off,ok,step=1.5){const out=[];let prev=null,start=0;const n=Math.max(2,Math.ceil(ch.len/step));
@@ -169,9 +169,9 @@ const COLC={curb:C(0xa39d92),curbD:C(0x8c877e),rail:C(0xd9d6cf),post:C(0x8a8f96)
   for(const ch of CHAINS){const P=ch.pts;
     // asfalt şeridi
     for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],g=layer('road',(a.x+b.x)/2,(a.z+b.z)/2);
-      const A=(p,s)=>[p.x+p.nx*p.hw*s,p.h+0.02,p.z+p.nz*p.hw*s];const la=A(a,1),ra=A(a,-1),lb=A(b,1),rb=A(b,-1),K=8;
+      const A=(p,s)=>{const X=p.x+p.nx*p.hw*s,Z=p.z+p.nz*p.hw*s;return [X,(ch.hilly?hillY(X,Z):p.h)+0.02,Z];};const la=A(a,1),ra=A(a,-1),lb=A(b,1),rb=A(b,-1),K=8;
       g.quad(la,lb,rb,ra,WHITE,[la[0]/K,la[2]/K,lb[0]/K,lb[2]/K,rb[0]/K,rb[2]/K,ra[0]/K,ra[2]/K]);}
-    for(const p of [P[0],P[P.length-1]]){const g=layer('road',p.x,p.z),K=8,n=16;for(let k=0;k<n;k++){const a0=k/n*Math.PI*2,a1=(k+1)/n*Math.PI*2;const c=[p.x,p.h+0.019,p.z],q0=[p.x+Math.cos(a0)*p.hw,p.h+0.019,p.z+Math.sin(a0)*p.hw],q1=[p.x+Math.cos(a1)*p.hw,p.h+0.019,p.z+Math.sin(a1)*p.hw];
+    for(const p of [P[0],P[P.length-1]]){const g=layer('road',p.x,p.z),K=8,n=16,HY=(X,Z)=>(ch.hilly?hillY(X,Z):p.h)+0.019;for(let k=0;k<n;k++){const a0=k/n*Math.PI*2,a1=(k+1)/n*Math.PI*2;const c=[p.x,HY(p.x,p.z),p.z],X0=p.x+Math.cos(a0)*p.hw,Z0=p.z+Math.sin(a0)*p.hw,X1=p.x+Math.cos(a1)*p.hw,Z1=p.z+Math.sin(a1)*p.hw,q0=[X0,HY(X0,Z0),Z0],q1=[X1,HY(X1,Z1),Z1];
       g.quad(c,q1,q0,c,WHITE,[c[0]/K,c[2]/K,q1[0]/K,q1[2]/K,q0[0]/K,q0[2]/K,c[0]/K,c[2]/K]);}}
     // kaldırımlar (her iki yan)
     const sw=ch.bridge?SW_BRIDGE:SW_W;
@@ -228,9 +228,9 @@ const COLC={curb:C(0xa39d92),curbD:C(0x8c877e),rail:C(0xd9d6cf),post:C(0x8a8f96)
     const ok=(x,z)=>{const ei=MV.edgeInfo(x,z);return ei.s&&ei.e>0.02&&ei.e<=ei.s.sw&&(isB||SDF.at(x,z)<0.4);};
     for(let r=hwMin;r<R1;r+=dr)for(let k=0;k<NA;k++){const a0=k/NA*Math.PI*2,a1=(k+1)/NA*Math.PI*2,am=(a0+a1)/2,rm=r+dr/2;
       if(!ok(n.x+Math.cos(am)*rm,n.z+Math.sin(am)*rm))continue;
-      const pt=(a,rr)=>[n.x+Math.cos(a)*rr,h+0.25,n.z+Math.sin(a)*rr];const q=[pt(a0,r),pt(a1,r),pt(a1,r+dr),pt(a0,r+dr)],K=3,g=layer('walk',n.x,n.z);
+      const pt=(a,rr)=>{const px=n.x+Math.cos(a)*rr,pz=n.z+Math.sin(a)*rr;return [px,(h>0.01?hillY(px,pz):0)+0.25,pz];};const q=[pt(a0,r),pt(a1,r),pt(a1,r+dr),pt(a0,r+dr)],K=3,g=layer('walk',n.x,n.z);
       g.quad(q[0],q[1],q[2],q[3],WHITE,[q[0][0]/K,q[0][2]/K,q[1][0]/K,q[1][2]/K,q[2][0]/K,q[2][2]/K,q[3][0]/K,q[3][2]/K]);
-      if(!ok(n.x+Math.cos(am)*(r-dr/2),n.z+Math.sin(am)*(r-dr/2))){const b0=[q[0][0],h,q[0][2]],b1=[q[1][0],h,q[1][2]];layer('curb',n.x,n.z).quad(b0,b1,q[1],q[0],COLC.curb);}}}
+      if(!ok(n.x+Math.cos(am)*(r-dr/2),n.z+Math.sin(am)*(r-dr/2))){const b0=[q[0][0],q[0][1]-0.27,q[0][2]],b1=[q[1][0],q[1][1]-0.27,q[1][2]];layer('curb',n.x,n.z).quad(b0,b1,q[1],q[0],COLC.curb);}}}
 })();
 // ---- arazi (ızgara; kıyılar SDF'den yumuşak eğimle)
 const GROUND_LAYERS=[];
@@ -239,7 +239,7 @@ const GROUND_LAYERS=[];
   const H=new Float32Array(nx*nz),SD=new Float32Array(nx*nz),col=new Float32Array(nx*nz*3),wt=new Float32Array(nx*nz*4);
   const WGT={park:[1,0,0,0],residential:[0.85,0,0,0.15],hills:[0.9,0,0.1,0],estate:[0.9,0.05,0,0.05],downtown:[0.1,0,0,0.9],italy:[0.15,0,0.05,0.8],oldtown:[0.2,0,0.1,0.7],beach:[0.1,0.3,0,0.6],deco:[0.15,0.2,0,0.65],industrial:[0.05,0,0.7,0.25],docks:[0,0,0.6,0.4],airport:[0.75,0,0.05,0.2],prison:[0.4,0,0.6,0]};
   const rr=mulberry32(4242);
-  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=X0+i*S,z=Z0+j*S,k=j*nx+i,s=SDF.at(x,z);SD[k]=s;let y=terrainY(x,z);H[k]=y;
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=X0+i*S,z=Z0+j*S,k=j*nx+i,s=SDF.at(x,z);SD[k]=s;let y=terrainY(x,z);if(y>0.05&&s<0){const ei=MV.edgeInfo(x,z);if(ei.s&&ei.e<ei.s.sw-0.3)y-=ei.e<0?0.7:0.45;}H[k]=y;
     let w=[0,1,0,0];let tint=0.92+rr()*0.12,cr=1,cg=1,cb=1;
     if(s<0){const st=MV.districtAt(x,z).style;w=(WGT[st]||[1,0,0,0]).slice();const bk=beachK(x,z);
       if(bk>0&&s>-75){const t=bk*clamp((s+75)/12,0,1);w=w.map((v,q)=>q===1?v+(1-v)*t:v*(1-t));}

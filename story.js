@@ -50,7 +50,7 @@ const STORY_DEFS=[
     {txt:'Sanayideki motorcuların yanına git',enter:(s)=>{talk([['Kaan','Akreplerin en hızlı motoru sanayide park hâlinde. Kırmızı olan!'],['Kaan','Onu alıp dükkâna getirirsen, amcam sana bir pay verir.']]);s.bikes=[];for(let i=0;i<3;i++){const c=new Car('bike',i===1?0xd11f2b:mpick([0x1f1f1f,0x2c3e50]));c.place(SP.bikers.x+Math.sin(SP.bikers.h)*i*3.2,SP.bikers.z+Math.cos(SP.bikers.h)*i*3.2,SP.bikers.h);c.role='parked';c.keep=true;cars.push(c);s.bikes.push(c);}s.bike=s.bikes[1];},
       at:()=>SP.bikers,check:()=>near(SP.bikers,40)},
     {txt:'Kırmızı motoru çal',at:(s)=>s.bike,arrows:(s)=>[s.bike],check:(s)=>player.car===s.bike,fail:(s)=>s.bike.burnt&&'Motor yandı!',done:(s)=>{addHeat(STAR_T[0]);spawnGang(s,SP.bikers.x,SP.bikers.z+12,3,6);talk([['Kaan','Yakaladın! Çabuk, kontrol noktalarından geç!']]);}},
-    ...BIKE_CP.map((p,i)=>({txt:`Kontrol noktası ${i+1}/${BIKE_CP.length}`,at:()=>p,time:i===0?120:0,keepTime:i>0,check:()=>near(p,10),fail:(s,dt)=>{if(player.car!==s.bike)s.offT=(s.offT||0)+dt;else s.offT=0;return s.offT>10&&'Motoru bıraktın!';}})),
+    ...BIKE_CP.map((p,i)=>({txt:`Kontrol noktası ${i+1}/${BIKE_CP.length}`,at:()=>p,time:i===0?150:0,keepTime:i>0,check:()=>near(p,10),fail:(s,dt)=>{if(player.car!==s.bike)s.offT=(s.offT||0)+dt;else s.offT=0;return s.offT>10&&'Motoru bıraktın!';}})),
     {txt:'Motoru Kıyı Modifiye’ye getir',at:()=>INT.mod.door,keepTime:true,check:(s)=>near(INT.mod.door,9)&&player.car===s.bike,done:()=>talk([['Deniz','Ha ha! Baran’ın gözbebeği artık bizim. Motor senin olsun.']])},
   ],cleanup:(s)=>{if(s.bikes)for(const b of s.bikes)b.keep=false;},after:()=>{}},
   {title:'Araba Hırsızı',desc:'Mahalledeki kırmızı spor arabayı çal ve evinin yanındaki garaja koy.',reward:2000,steps:[
@@ -92,5 +92,5 @@ const STORY_DEFS=[
     {txt:(s)=>`Kızıl Akrepleri temizle (kalan ${hostilesAlive(s)})`+(s.boss&&s.boss.state!=='dead'?' · Baran hâlâ ayakta':''),arrows:(s)=>s.gang||[],check:(s)=>hostilesAlive(s)===0,done:()=>talk([['Baran','Bu... daha bitmedi...'],['Deniz','Bitti Baran. Artık bitti.']])},
     {txt:'Depodaki kasayı al',at:()=>FARM.safe,check:()=>near(FARM.safe,3)},
     {txt:'Kıyı Modifiye’ye dön',at:()=>INT.mod.door,check:()=>near(INT.mod.door,9),done:()=>talk([['Deniz','Kızıl Akrepler tarih oldu. Metro Vice artık bizim.'],['Selin','Kasadan çıkan parayla istediğin işletmeyi alabilirsin. Telefonundaki Emlak uygulamasına bak!'],['Kaan','Sen bir efsanesin!']])},
-  ],after:()=>{showBig('METRO VICE SENİN','#ffd35c',4);}},
+  ],after:()=>{showBig('BÖLÜM 1 TAMAM','#ffd35c',4);}},
 ];

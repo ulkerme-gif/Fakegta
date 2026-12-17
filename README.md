@@ -30,6 +30,16 @@ Yeni olanlar:
 - Deniz kıyıda turkuaz, açıkta lacivert. Plajlarda dalga köpüğü var.
 - Kuzey Tepeleri'nde gerçek **yükselti** var. Tepe Yarışı görevi Fener Tepesi'ne çıkan yolda geçer.
 - Hikâye görevleri yeni haritaya taşındı. Çiftlik yerine limandaki **Kızıl Akrep deposu**, Kartal Tepesi yerine **Fener Tepesi**, otoyol yerine **Atlantik Otoyolu** var.
+- Tepe yolları artık yerin içinden geçmiyor: yol, kaldırım ve arazi aynı yükseklik alanını kullanıyor.
+
+## Hikâye: 40 görev
+
+| Bölüm | Görevler | Konu |
+|---|---|---|
+| 1 | 1–10 | Kızıl Akrepler çetesi, Eski Şehir'den limana |
+| 2 | 11–20 | Kemal Doruk, Fener Tepesi'ndeki son çatışma |
+| 3 · Köpekbalıkları | 21–30 | Denizden gelen kartel: konteyner limanı, Ocean Drive gece yarışı, Palm Heights marinası, köprü barikatı, helikopterle keşif, ViceGram turu, Blackrock kapısı, kaçakçı kamyonu, stadyum maçı, liman karargâhı |
+| 4 · Büyük Vurgun | 31–40 | Mira ile Union Bank soygunu: kaçış arabaları, kamera kutuları, jet dersi, rüşvet, hastaneye yetiştirme, soygun, uçakla kaçış, Blackrock firarı ve Tiburón'la final |
 
 ## Kontroller
 

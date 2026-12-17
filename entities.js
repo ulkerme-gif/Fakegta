@@ -117,7 +117,7 @@ class Car{
     this.x+=this.vx*dt;this.z+=this.vz*dt;
     {const px=this.x,pz=this.z;clampBounds(this,false,this.geo&&this.geo.bike?-0.6:-1.4);if(this.x!==px)this.vx*=-0.3;if(this.z!==pz)this.vz*=-0.3;}
     this.collideStatics();
-    this.y+=(groundY(this.x,this.z)-this.y)*Math.min(1,dt*12);
+    {const gy=groundY(this.x,this.z);if(gy>this.y)this.y=gy;else this.y+=(gy-this.y)*Math.min(1,dt*12);}
   }
   collideStatics(){
     const fx=Math.sin(this.h),fz=Math.cos(this.h),off=this.geo.L-0.95;let nx=0,nz=0,hit=false;

@@ -16,7 +16,7 @@ const PACK_CARS={ // id: [düğüm, uzunluk, genişlik, yükseklik, tekerlek yar
 const PACK_FAM={
   sedan:['kas-bordo','sedan-lacivert','kas-koyu-yesil','spor-siyah'],coupe:['spor-lacivert','spor-bordo','spor-siyah'],
   sport:['sedan-turuncu','sedan-sari','sedan-turkuaz'],super:['spor-bordo','spor-lacivert'],muscle:['kas-turkuaz','kas-bordo','kas-koyu-yesil'],
-  suv:['suv-gri','suv-lacivert'],pickup:['pikap-sari','pikap-koyu-yesil'],hatch:['cip-sari','cip-mavi','cip-turkuaz'],
+  suv:['suv-lacivert','suv-gri'],pickup:['pikap-sari','pikap-koyu-yesil'],hatch:['cip-sari','cip-mavi','cip-turkuaz'],
   offroad:['arazi-kirmizi','arazi-antrasit','arazi-beyaz','arazi-turuncu','arazi-yesil'],
   taxi:['kas-bordo'],police:['sedan-lacivert'],banana:['muz'],
 };
@@ -47,7 +47,10 @@ function packPaint(m){
   const hist=new Map(),pts=[];
   for(let i=0;i<uv.count;i+=1){const px=clamp(Math.floor(uv.getX(i)*P.w),0,P.w-1),py=clamp(Math.floor(uv.getY(i)*P.h),0,P.h-1),o=(py*P.w+px)*4;
     const r=P.data[o],g=P.data[o+1],b=P.data[o+2],k=(r>>4)<<8|(g>>4)<<4|(b>>4);hist.set(k,(hist.get(k)||0)+1);pts.push(px,py,r,g,b);}
-  let best=-1,bk=0;for(const [k,n] of hist)if(n>best){best=n;bk=k;}
+  // gövde boyası: yeterince sık görülen en yaygın renkli (gri olmayan) ton; yoksa en yaygın ton
+  const tot=pts.length/5,chroma=k=>{const r=(k>>8)&15,g=(k>>4)&15,b=k&15;return (Math.max(r,g,b)-Math.min(r,g,b))*16;};
+  let best=-1,bk=0;for(const [k,n] of hist)if(n>=tot*0.08&&chroma(k)>=28&&n>best){best=n;bk=k;}
+  if(best<0)for(const [k,n] of hist)if(n>best){best=n;bk=k;}
   let sr=0,sg=0,sb=0,sn=0;const cells=[];
   for(let i=0;i<pts.length;i+=5){const r=pts[i+2],g=pts[i+3],b=pts[i+4];if(((r>>4)<<8|(g>>4)<<4|(b>>4))!==bk)continue;sr+=r;sg+=g;sb+=b;sn++;cells.push(pts[i],pts[i+1]);}
   m.paint={r:sr/sn,g:sg/sn,b:sb/sn,cells};return m.paint;
